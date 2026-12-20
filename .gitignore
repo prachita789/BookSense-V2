@@ -1,0 +1,37 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+.venv/
+
+# Datasets
+dataset/
+*.csv
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Database backups
+*.sql
+*.db
+*.sqlite3
+
+# Build files
+build/
+dist/
+*.spec
+
+# IDE settings
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+structure.txt
+BookSense_source.zip

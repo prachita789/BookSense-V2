@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="450" fill="url(#g)"/>
+  <g fill="#ffffff" opacity="0.92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <text x="150" y="210" font-size="64">📚</text>
+    <text x="150" y="270" font-size="22" font-weight="600">BookSense</text>
+    <text x="150" y="300" font-size="14" opacity="0.8">No cover available</text>
+  </g>
+</svg>

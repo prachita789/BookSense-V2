@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Books - BookSense{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/browse.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- HERO -->
+    <section class="browse-hero mb-4">
+        <div class="row g-4 align-items-center">
+
+            <div class="col-lg-8">
+                <span class="hero-label">Curated Discovery</span>
+
+                <h1 class="hero-title mt-3">
+                    Find Books Worth Your Time
+                </h1>
+
+                <p class="hero-text mb-0">
+                    Explore {{ total }} titles using reader ratings and genres.
+                </p>
+            </div>
+
+            <div class="col-lg-4 text-lg-end">
+                <div class="hero-stat">
+                    {{ total }} Books Available
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- TOOLBAR -->
+    <section class="toolbar-wrap mb-3">
+        <form method="GET" action="/browse">
+            <div class="row g-3" align-items-end>
+
+                <div class="col-lg-6">
+                    <div class="search-shell">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" name="search" class="form-control search-input"
+                            placeholder="Search books, authors..." value="{{ search }}">
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-4">
+                    <select class="form-select toolbar-select" name="genre">
+                        <option value="">Genre</option>
+                        <option value="Fantasy" {% if genre=='Fantasy' %}selected{% endif %}>Fantasy</option>
+                        <option value="Classics" {% if genre=='Classics' %}selected{% endif %}>Classics</option>
+                        <option value="Romance" {% if genre=='Romance' %}selected{% endif %}>Romance</option>
+                        <option value="Mystery" {% if genre=='Mystery' %}selected{% endif %}>Mystery</option>
+                        <option value="Fiction" {% if genre=='Fiction' %}selected{% endif %}>Fiction</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-2 col-md-4">
+                    <select class="form-select toolbar-select" name="sort">
+                        <option value="">Sort</option>
+                        <option value="rating" {% if sort=='rating' %}selected{% endif %}>Top Rated</option>
+                        <option value="popular" {% if sort=='popular' %}selected{% endif %}>Most Popular</option>
+                        <option value="title" {% if sort=='title' %}selected{% endif %}>A-Z</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-2 col-md-4">
+                    <button class="btn btn-toolbar w-100" type="submit">
+                        Search
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </section>
+
+    <!-- CHIPS -->
+    <section class="chip-row mb-4">
+        <a href="?genre=Fantasy&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'Fantasy'    %}active{% endif %}">Fantasy</a>
+        <a href="?genre=Romance&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'Romance'    %}active{% endif %}">Romance</a>
+        <a href="?genre=Classics&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'Classics'   %}active{% endif %}">Classics</a>
+        <a href="?genre=Mystery&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'Mystery'    %}active{% endif %}">Mystery</a>
+        <a href="?genre=young-adult&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'young-adult' %}active{% endif %}">Young Adult</a>
+        <a href="?genre=Fiction&search={{ search }}&sort={{ sort }}"
+            class="trend-chip {% if genre == 'Fiction'    %}active{% endif %}">Fiction</a>
+    </section>
+
+    <!-- GRID -->
+    {% if books %}
+    <div class="row g-4">
+
+        {% for book in books %}
+        <div class="col-6 col-md-4 col-lg-3">
+
+            <div class="book-card">
+
+                <div class="book-img-wrap">
+                    {% if book.cover_url %}
+                    <img src="{{ book.cover_url }}" class="book-cover"
+                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                    {% else %}
+                    <div class="book-fallback">
+                        <div class="fallback-title">
+                            {{ book.display_title[:30] }}
+                        </div>
+                        <div class="fallback-author">
+                            {{ book.author[:20] }}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="book-content">
+
+                    <span class="genre-pill">
+                        {{ book.display_genre }}
+                    </span>
+
+                    <h6 class="book-title">
+                        {{ book.clean_title }}
+                    </h6>
+
+                    <p class="book-author">
+                        {{ book.author }}
+                    </p>
+
+                    <div class="book-bottom">
+                        <span class="rating-pill">
+                            ⭐ {{ "%.1f"|format(book.avg_rating or 0) }}
+                        </span>
+
+                        <a href="/book/{{ book.id }}" class="details-link">
+                            Details →
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+    {% else %}
+
+    <!-- EMPTY -->
+    <div class="text-center py-5">
+        <div class="display-4 mb-3">📚</div>
+        <h4 class="fw-bold">No books found</h4>
+        <p class="text-muted mb-4">Try another search.</p>
+        <a href="/browse" class="btn btn-primary-custom">Clear Search</a>
+    </div>
+
+    {% endif %}
+
+    <!-- PAGINATION -->
+
+    {% if total_pages > 1 %}
+    <div class="pagination-wrap">
+
+        {% if page > 1 %}
+        <a href="?page={{ page-1 }}&genre={{ genre }}&search={{ search }}&sort={{ sort }}" class="page-btn">
+            ← Prev
+        </a>
+        {% endif %}
+
+        {% for p in range(page-2, page+3) %}
+        {% if p > 0 and p <= total_pages %} <a
+            href="?page={{ p }}&genre={{ genre }}&search={{ search }}&sort={{ sort }}"
+            class="page-btn {% if p == page %}active{% endif %}">
+            {{ p }}
+            </a>
+            {% endif %}
+            {% endfor %}
+
+            {% if page < total_pages %} <a
+                href="?page={{ page+1 }}&genre={{ genre }}&search={{ search }}&sort={{ sort }}" class="page-btn">
+                Next →
+                </a>
+                {% endif %}
+
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

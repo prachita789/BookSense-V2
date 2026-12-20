@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Dashboard - BookSense
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/browse.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- HEADER -->
+    <div class="mb-5">
+
+        <h1 class="fw-bold">
+            Welcome back,
+            {{ session['user_name'] }}
+        </h1>
+
+        <p class="text-muted">
+            Personalized insights and recommendations
+            based on your reading activity.
+        </p>
+
+    </div>
+
+    <!-- STATS -->
+    <div class="row g-4 mb-5">
+
+        <div class="col-md-6">
+            <div class="book-card text-center p-4">
+                <h2 class="fw-bold">{{ ratings_count }}</h2>
+                <p class="text-muted mb-0">Ratings Given</p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="book-card text-center p-4">
+                <h2 class="fw-bold">{{ wishlist_count }}</h2>
+                <p class="text-muted mb-0">Wishlist Books</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div>
+
+        <h3 class="fw-bold mb-4">
+            Personalized Recommendations
+        </h3>
+
+        <div class="row g-4">
+
+            {% for book in recommended_books %}
+
+            <div class="col-6 col-md-4 col-lg-3">
+
+                <a href="/book/{{ book.id }}" class="text-decoration-none">
+
+                    <div class="book-card">
+
+                        <div class="book-img-wrap">
+
+                            {% if book.cover_url %}
+                            <img src="{{ book.cover_url }}" class="book-cover"
+                                onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                            {% else %}
+                            <div class="book-fallback">
+                                <div class="fallback-title">
+                                    {{ book.clean_title[:28] }}
+                                </div>
+                                <div class="fallback-author">
+                                    {{ book.author[:22] }}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="book-content">
+
+                            <div class="book-title">
+                                {{ book.clean_title[:40] }}
+                            </div>
+
+                            <div class="book-author">
+                                {{ book.author[:30] }}
+                            </div>
+
+                            {% if book.display_genre %}
+                            <span class="genre-pill">
+                                {{ book.display_genre }}
+                            </span>
+                            {% endif %}
+
+                            <div class="rating-pill">
+                                ⭐ {{ book.display_rating }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

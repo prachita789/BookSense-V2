@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - BookSense{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="auth-wrapper">
+
+    <div class="container-fluid">
+
+        <div class="row min-vh-100">
+
+            <!-- LEFT -->
+            <div class="col-lg-6 auth-left d-none d-lg-flex">
+
+                <div class="auth-left-content">
+
+                    <div class="brand-badge">
+                        BookSense AI
+                    </div>
+
+                    <h1>
+                        Discover books
+                        you'll actually love.
+                    </h1>
+
+                    <p>
+                        Personalized recommendations powered
+                        by hybrid machine learning and NLP.
+                    </p>
+
+                    <div class="feature-list">
+
+                        <div class="feature-item">
+                            📚 Smart recommendations
+                        </div>
+
+                        <div class="feature-item">
+                            🎯 Mood-based discovery
+                        </div>
+
+                        <div class="feature-item">
+                            🤖 AI-powered insights
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- RIGHT -->
+            <div class="col-lg-6 auth-right">
+
+                <div class="auth-card">
+
+                    <h2>Create account</h2>
+
+                    <p class="auth-subtitle">
+                        Start your personalized reading journey.
+                    </p>
+
+                    <form method="POST" action="/register">
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Full Name
+                            </label>
+
+                            <input type="text"
+                                   name="name"
+                                   class="form-control auth-input"
+                                   placeholder="Enter your name"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Email Address
+                            </label>
+
+                            <input type="email"
+                                   name="email"
+                                   class="form-control auth-input"
+                                   placeholder="Enter your email"
+                                   required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">
+                                Password
+                            </label>
+
+                            <input type="password"
+                                   name="password"
+                                   class="form-control auth-input"
+                                   placeholder="Create password"
+                                   required>
+                        </div>
+
+                        <button type="submit"
+                                class="btn auth-btn w-100">
+                            Create Account
+                        </button>
+
+                    </form>
+
+                    <p class="auth-switch">
+                        Already have an account?
+
+                        <a href="/login">
+                            Login
+                        </a>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

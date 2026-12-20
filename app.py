@@ -50,6 +50,7 @@ from routes.book_routes import books
 from routes.recommendation_routes import recommendations
 from routes.mood_routes import mood_bp
 from routes.wishlist_routes import wishlist_bp
+from routes.catalogue_routes import catalogue
 
 app.register_blueprint(auth)
 app.register_blueprint(books)
@@ -57,5 +58,6 @@ app.register_blueprint(recommendations)
 app.register_blueprint(mood_bp)
 app.register_blueprint(wishlist_bp)
 app.register_blueprint(onboarding_bp)
+app.register_blueprint(catalogue)
 if __name__ == "__main__":
     app.run(debug=False)

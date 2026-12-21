@@ -1,7 +1,7 @@
 import json
 
 from functools import lru_cache
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request
 from extensions import mysql
 
 catalogue = Blueprint("catalogue", __name__)
@@ -230,6 +230,48 @@ def book_detail(goodreads_id):
     return render_template(
         "catalogue_detail.html",
         book=book,
+        similar=similar_books(goodreads_id),
         page=page,
         filters=browse_filters()
     )
+
+def similar_books(goodreads_id):
+
+    model = current_app.extensions.get("goodreads")
+
+    if model is None:
+        return []
+
+    # Get five recommended Goodreads IDs
+    ids = model.recommend(goodreads_id, limit=5)
+
+    if not ids:
+        return []
+
+    # Prepare parameterized SQL placeholders
+    placeholders = ", ".join(["%s"] * len(ids))
+
+    with mysql.connection.cursor() as cur:
+
+        cur.execute(f"""
+            SELECT
+                goodreads_id,
+                title,
+                authors,
+                image,
+                goodreads_rating AS rating
+            FROM booksense_v2.goodreads_books
+            WHERE goodreads_id IN ({placeholders})
+        """, tuple(ids))
+
+        by_id = {
+            row["goodreads_id"]: row
+            for row in cur.fetchall()
+        }
+
+    # Preserve the recommendation ranking
+    return [
+        by_id[gid]
+        for gid in ids
+        if gid in by_id
+  ]

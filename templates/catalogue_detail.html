@@ -112,6 +112,67 @@
         </div>
 
     </div>
+        <!-- Similar books -->
+
+    {% if similar %}
+
+    <section class="mt-5 pt-4 border-top"
+             aria-labelledby="similar-heading">
+
+        <h2 class="h4 fw-bold" id="similar-heading">
+            Similar books
+        </h2>
+
+        <p class="text-secondary">
+            Based on the description and genres of {{ book.title }}
+        </p>
+
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+
+            {% for item in similar %}
+
+            <div class="col">
+
+                <a class="d-block text-decoration-none text-body"
+                   href="{{ url_for('catalogue.book_detail',
+                                    goodreads_id=item.goodreads_id,
+                                    page=page, **filters) }}">
+
+                    <img
+                        class="w-100 object-fit-contain mb-2"
+                        height="220"
+                        loading="lazy"
+                        alt=""
+                        src="{{ item.image or fallback }}"
+                        onerror="this.onerror=null;this.src='{{ fallback }}'">
+
+                    <strong class="d-block text-break">
+                        {{ item.title }}
+                    </strong>
+
+                    <span class="d-block small text-secondary">
+                        {{ item.authors or 'Unknown author' }}
+                    </span>
+
+                    {% if item.rating is not none %}
+
+                    <span class="small">
+                        &#9733; {{ "%.2f"|format(item.rating) }}
+                    </span>
+
+                    {% endif %}
+
+                </a>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
 
 </article>
 

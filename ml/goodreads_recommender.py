@@ -4,6 +4,16 @@ from collections import Counter
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
+from ml.description_cleaner import clean_description
+from utils.author_utils import author_key
+
+# Exclude generic words from recommendation explanations
+GENERIC_WORDS = {
+    "acclaimed", "author", "book", "books", "boy", "character",
+    "characters", "course", "easy", "edition", "girl", "group",
+    "literature", "novel", "publisher", "really", "story",
+    "suddenly", "written"
+}
 
 
 # Identify sample editions and book collections
@@ -31,10 +41,7 @@ class GoodreadsRecommender:
                     r"\W+", " ", b["title"].casefold()
                 ).strip(),
 
-                (b["authors"] or "")
-                .split(",")[0]
-                .strip()
-                .casefold()
+                author_key(b["authors"])
             )
             for b in books
         ]
@@ -45,9 +52,9 @@ class GoodreadsRecommender:
             if COLLECTION.search(b["title"])
         }
 
-        # Prepare book descriptions
+        # Remove publisher notices before vectorization
         descriptions = [
-            b["description"] or ""
+            clean_description(b["description"])
             for b in books
         ]
 
@@ -67,6 +74,14 @@ class GoodreadsRecommender:
 
         self.text = text_vectorizer.fit_transform(descriptions)
         self.words = text_vectorizer.get_feature_names_out()
+
+        # Identify words occurring in more than 5% of books
+        counts = np.bincount(
+            self.text.indices,
+            minlength=len(self.words)
+        )
+
+        self.common_words = counts > max(2, len(books) * 0.05)
 
         # Keep multi-word genres together
         genre_vectorizer = TfidfVectorizer(
@@ -133,8 +148,8 @@ class GoodreadsRecommender:
         if i is None or j is None or i == j:
             return {}
 
-        # Find features contributing to similarity
-        def strongest(matrix, labels, limit):
+        # Find meaningful shared features
+        def strongest(matrix, labels, limit, *, words=False):
 
             shared = matrix[i].multiply(matrix[j])
 
@@ -143,10 +158,28 @@ class GoodreadsRecommender:
                 kind="stable"
             )
 
-            return [
-                str(labels[shared.indices[k]])
-                for k in order[:limit]
-            ]
+            result = []
+
+            for k in order:
+
+                column = shared.indices[k]
+                label = str(labels[column])
+
+                # Filter weak or generic explanation keywords
+                if words and (
+                    shared.data[k] < 0.01
+                    or self.common_words[column]
+                    or not label.isalpha()
+                    or label in GENERIC_WORDS
+                ):
+                    continue
+
+                result.append(label)
+
+                if len(result) == limit:
+                    break
+
+            return result
 
         return {
             "genres": strongest(
@@ -157,6 +190,7 @@ class GoodreadsRecommender:
             "words": strongest(
                 self.text,
                 self.words,
-                2
+                2,
+                words=True
             )
         }

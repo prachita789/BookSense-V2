@@ -163,6 +163,53 @@
                     {% endif %}
 
                 </a>
+                                <!-- Recommendation explanation -->
+
+                {% if item.reason.genres or item.reason.words %}
+
+                <details class="small mt-2">
+
+                    <summary class="fw-semibold text-primary">
+
+                        Why this book?
+
+                        <span class="visually-hidden">
+                            {{ item.title }}
+                        </span>
+
+                    </summary>
+
+                    {% if item.reason.genres %}
+
+                    <p class="mt-2 mb-1">
+
+                        <strong class="d-block">
+                            Shared genres
+                        </strong>
+
+                        {{ item.reason.genres | map('title') | join(', ') }}
+
+                    </p>
+
+                    {% endif %}
+
+                    {% if item.reason.words %}
+
+                    <p class="mt-2 mb-1">
+
+                        <strong class="d-block">
+                            Words in both descriptions
+                        </strong>
+
+                        {{ item.reason.words | join(', ') }}
+
+                    </p>
+
+                    {% endif %}
+
+                </details>
+
+                {% endif %}
 
             </div>
 

@@ -3,6 +3,7 @@ from config import Config
 from extensions import mysql
 import extensions
 from ml.content_based import ContentBasedRecommender
+from ml.goodreads_recommender import GoodreadsRecommender
 from routes.onboarding_routes import onboarding_bp
 import os
 import sys
@@ -43,6 +44,28 @@ with app.app_context():
     cur.close()
 
     extensions.content_recommender = ContentBasedRecommender(all_books)
+        # Load Goodreads books for content-based recommendations
+    with mysql.connection.cursor() as cur:
+
+        cur.execute("""
+            SELECT
+                goodreads_id,
+                title,
+                authors,
+                description,
+                genres
+            FROM booksense_v2.goodreads_books
+            ORDER BY goodreads_id
+        """)
+
+        rows = cur.fetchall()
+
+    # Initialize the Goodreads recommendation engine
+    app.extensions["goodreads"] = (
+        GoodreadsRecommender(rows) if rows else None
+    )
+
+    del rows
 
 
 from routes.auth_routes import auth

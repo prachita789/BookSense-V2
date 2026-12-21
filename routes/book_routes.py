@@ -53,7 +53,7 @@ def home():
 
 # BROWSE PAGE
 
-@books.route('/browse')
+@books.route('/browse/amazon')
 def browse():
     from extensions import mysql
 

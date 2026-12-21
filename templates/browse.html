@@ -36,7 +36,7 @@
 
     <!-- TOOLBAR -->
     <section class="toolbar-wrap mb-3">
-        <form method="GET" action="/browse">
+        <form method="GET" action="/browse/amazon">
             <div class="row g-3" align-items-end>
 
                 <div class="col-lg-6">
@@ -105,7 +105,8 @@
                 <div class="book-img-wrap">
                     {% if book.cover_url %}
                     <img src="{{ book.cover_url }}" class="book-cover"
-                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                        data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
+                        onerror="this.onerror=null; this.src=this.dataset.fallback;">
                     {% else %}
                     <div class="book-fallback">
                         <div class="fallback-title">
@@ -157,7 +158,7 @@
         <div class="display-4 mb-3">📚</div>
         <h4 class="fw-bold">No books found</h4>
         <p class="text-muted mb-4">Try another search.</p>
-        <a href="/browse" class="btn btn-primary-custom">Clear Search</a>
+        <a href="/browse/amazon" class="btn btn-primary-custom">Clear Search</a>
     </div>
 
     {% endif %}

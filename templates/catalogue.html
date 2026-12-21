@@ -24,30 +24,22 @@
 
         <div class="col-md-7">
 
-            <input
-                class="form-control"
-                type="search"
-                name="q"
-                aria-label="Title or author"
-                placeholder="Search by title or author"
-                value="{{ f.get('q', f.get('search', '')) }}">
+            <input class="form-control" type="search" name="q" aria-label="Title or author"
+                placeholder="Search by title or author" value="{{ f.get('q', f.get('search', '')) }}">
 
         </div>
 
         <div class="col-8 col-md-3">
 
-            <select class="form-select"
-                    name="sort"
-                    aria-label="Sort books">
+            <select class="form-select" name="sort" aria-label="Sort books">
 
                 {% for key, label in [
-                    ('popular', 'Most popular'),
-                    ('rating', 'Top rated'),
-                    ('title', 'Title A–Z')
+                ('popular', 'Most popular'),
+                ('rating', 'Top rated'),
+                ('title', 'Title A–Z')
                 ] %}
 
-                <option value="{{ key }}"
-                    {% if f.sort == key %}selected{% endif %}>
+                <option value="{{ key }}" {% if f.sort==key %}selected{% endif %}>
                     {{ label }}
                 </option>
 
@@ -77,10 +69,7 @@
 
                 {% for choice in choices %}
 
-                <option
-                    {% if f.get(key) == choice %}
-                    selected
-                    {% endif %}>
+                <option {% if f.get(key)==choice %} selected {% endif %}>
                     {{ choice }}
                 </option>
 
@@ -96,14 +85,7 @@
 
             Minimum rating
 
-            <input
-                class="form-control"
-                type="number"
-                name="min_rating"
-                min="0"
-                max="5"
-                step="0.01"
-                placeholder="Any"
+            <input class="form-control" type="number" name="min_rating" min="0" max="5" step="0.01" placeholder="Any"
                 value="{{ f.min_rating }}">
 
         </label>
@@ -112,13 +94,7 @@
 
             Maximum pages
 
-            <input
-                class="form-control"
-                type="number"
-                name="max_pages"
-                min="1"
-                max="100000"
-                placeholder="Any"
+            <input class="form-control" type="number" name="max_pages" min="1" max="100000" placeholder="Any"
                 value="{{ f.max_pages }}">
 
         </label>
@@ -145,18 +121,11 @@
 
         <div class="col">
 
-            <button
-                class="btn p-0 border-0 text-start w-100"
-                data-bs-toggle="modal"
+            <button class="btn p-0 border-0 text-start w-100" data-bs-toggle="modal"
                 data-bs-target="#book{{ b.goodreads_id }}">
 
-                <img
-                    class="w-100 mb-2"
-                    style="height:clamp(160px,22vw,260px);
-                           object-fit:contain"
-                    src="{{ b.image or fallback }}"
-                    loading="lazy"
-                    alt=""
+                <img class="w-100 mb-2" style="height:clamp(160px,22vw,260px);
+                           object-fit:contain" src="{{ b.image or fallback }}" loading="lazy" alt=""
                     onerror="this.onerror=null;this.src='{{ fallback }}'">
 
                 <strong class="d-block">
@@ -169,27 +138,21 @@
 
                 <span class="small">
                     {{ '★ %.2f'|format(b.rating)
-                       if b.rating is not none else 'Unrated' }}
+                    if b.rating is not none else 'Unrated' }}
                 </span>
 
             </button>
 
             <!-- Book preview -->
 
-            <div class="modal fade"
-                 id="book{{ b.goodreads_id }}"
-                 tabindex="-1"
-                 aria-labelledby="title{{ b.goodreads_id }}"
-                 aria-hidden="true">
+            <div class="modal fade" id="book{{ b.goodreads_id }}" tabindex="-1"
+                aria-labelledby="title{{ b.goodreads_id }}" aria-hidden="true">
 
                 <div class="modal-dialog modal-dialog-scrollable">
 
                     <div class="modal-content p-3">
 
-                        <button
-                            class="btn-close ms-auto"
-                            data-bs-dismiss="modal"
-                            aria-label="Close">
+                        <button class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close">
                         </button>
 
                         <div class="modal-body text-break">
@@ -208,12 +171,24 @@
                                 {% endif %}
                             </p>
 
-                            <p>{{ b.genres|join(' · ') }}</p>
+                             <p>{{ b.genres|join(' · ') }}</p>
 
                             <p>
                                 {{ b.description or
-                                   'No description available.' }}
+                                'No description available.' }}
                             </p>
+
+                        </div>
+
+                        <div class="modal-footer">
+
+                            <a class="btn btn-dark" href="{{ url_for('catalogue.book_detail',
+                                        goodreads_id=b.goodreads_id,
+                                        page=page, **f) }}">
+
+                                View full details
+
+                            </a>
 
                         </div>
 
@@ -239,8 +214,7 @@
 
     {% if total_pages > 1 %}
 
-    <nav class="d-flex gap-3 justify-content-center my-4"
-         aria-label="Pages">
+    <nav class="d-flex gap-3 justify-content-center my-4" aria-label="Pages">
 
         {% if page > 1 %}
 
@@ -253,14 +227,12 @@
 
         Page {{ page }} of {{ total_pages }}
 
-        {% if page < total_pages %}
-
-        <a href="{{ url_for('catalogue.browse',
+        {% if page < total_pages %} <a href="{{ url_for('catalogue.browse',
                    page=page+1, **f) }}">
             Next
-        </a>
+            </a>
 
-        {% endif %}
+            {% endif %}
 
     </nav>
 

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} | BookSense{% endblock %}
+
+{% block content %}
+
+{% set fallback = url_for('static', filename='img/placeholder.svg') %}
+
+<article class="container py-4">
+
+    <!-- Back to search results -->
+
+    <a href="{{ url_for('catalogue.browse', page=page, **filters) }}">
+        &larr; Back to results
+    </a>
+
+    <div class="row g-4 mt-1">
+
+        <!-- Book cover -->
+
+        <div class="col-md-4 text-center">
+
+            <img
+                class="img-fluid rounded shadow-sm"
+                style="max-height: 380px"
+                src="{{ book.image or fallback }}"
+                alt="Cover of {{ book.title }}"
+                onerror="this.onerror=null;this.src='{{ fallback }}'">
+
+        </div>
+
+        <!-- Book information -->
+
+        <div class="col-md-8 text-break">
+
+            <h1 class="fw-bold">
+                {{ book.title }}
+            </h1>
+
+            <p class="lead">
+                {{ book.authors or 'Unknown author' }}
+            </p>
+
+            <!-- Goodreads rating -->
+
+            <p>
+                {% if book.rating is not none and book.ratings_count != 0 %}
+
+                    <strong>
+                        &#9733; {{ "%.2f"|format(book.rating) }} / 5
+                    </strong>
+
+                    on Goodreads
+
+                    {% if book.ratings_count %}
+                        ({{ "{:,}".format(book.ratings_count) }} ratings)
+                    {% endif %}
+
+                {% else %}
+
+                    No Goodreads ratings yet
+
+                {% endif %}
+            </p>
+
+            <!-- Clickable genres -->
+
+            {% for genre in book.genres %}
+
+                <a class="btn btn-sm btn-outline-secondary rounded-pill mb-2"
+                   href="{{ url_for('catalogue.browse', genre=genre) }}">
+                    {{ genre }}
+                </a>
+
+            {% endfor %}
+
+            <!-- Reading information -->
+
+            <div class="border-top border-bottom py-3 my-3">
+
+                {{ book.language or 'Unknown language' }}
+
+                {% if book.pages and book.pages > 0 %}
+
+                    &middot; {{ book.pages }} pages
+
+                    {% set minutes = book.pages * 2 %}
+
+                    <div>
+                        About {{ minutes // 60 }}h {{ minutes % 60 }}m
+                        at 30 pages per hour
+                    </div>
+
+                {% endif %}
+
+                {% if book.isbn13 %}
+
+                    <small class="text-secondary">
+                        ISBN-13 {{ book.isbn13 }}
+                    </small>
+
+                {% endif %}
+
+            </div>
+
+            <!-- Description -->
+
+            <h2 class="h4">About the book</h2>
+
+            <p style="white-space: pre-line">{{ book.description or 'No description available.' }}</p>
+
+        </div>
+
+    </div>
+
+</article>
+
+{% endblock %}

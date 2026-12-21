@@ -1,6 +1,7 @@
 import json
 
-from flask import Blueprint, request
+from functools import lru_cache
+from flask import Blueprint, abort, render_template, request
 from extensions import mysql
 
 catalogue = Blueprint("catalogue", __name__)
@@ -8,18 +9,19 @@ catalogue = Blueprint("catalogue", __name__)
 
 @catalogue.get("/api/catalogue")
 def search_catalogue():
+    return find_books(request.args)
 
-    args = request.args
 
-    q = args.get("q", "").strip()
+def find_books(args, *, preview=False):
+    q = args.get("q", args.get("search", "")).strip()
     language = args.get("language", "").strip()
     genre = args.get("genre", "").strip()
 
     # Validate numeric filters
     try:
         page = int(args.get("page", 1))
-        rating = float(args.get("min_rating", 0))
-        pages = int(args.get("max_pages", 0))
+        rating = float(args.get("min_rating") or 0)
+        pages = int(args.get("max_pages") or 0)
 
     except ValueError:
         return {
@@ -85,7 +87,14 @@ def search_catalogue():
 
         total = cur.fetchone()["total"]
 
-        cur.execute("""
+        order = {
+            "title": "title ASC",
+            "rating": "goodreads_rating DESC, ratings_count DESC",
+        }.get(args.get("sort"), "ratings_count DESC")
+
+        extra = ", description" if preview else ""
+
+        cur.execute(f"""
             SELECT
                 goodreads_id,
                 title,
@@ -95,12 +104,11 @@ def search_catalogue():
                 pages,
                 image,
                 CAST(goodreads_rating AS DOUBLE) AS rating,
-                ratings_count
-        """ + sql + """
-            ORDER BY ratings_count DESC, goodreads_id
+                ratings_count{extra}
+            {sql}
+            ORDER BY {order}, goodreads_id
             LIMIT %s OFFSET %s
         """, params + [size, (page - 1) * size])
-
         books = cur.fetchall()
 
     # Convert JSON genres into Python lists
@@ -115,3 +123,68 @@ def search_catalogue():
         "page": page,
         "total_pages": (total + size - 1) // size
     }
+
+@lru_cache(maxsize=1)
+def filter_options():
+
+    with mysql.connection.cursor() as cur:
+
+        cur.execute("""
+            SELECT DISTINCT language
+            FROM booksense_v2.goodreads_books
+            WHERE language IS NOT NULL
+            ORDER BY language
+        """)
+
+        languages = [
+            row["language"] for row in cur.fetchall()
+        ]
+
+        cur.execute("""
+            SELECT DISTINCT j.genre
+            FROM booksense_v2.goodreads_books AS b
+            CROSS JOIN JSON_TABLE(
+                b.genres, '$[*]'
+                COLUMNS (
+                    genre VARCHAR(255) PATH '$'
+                )
+            ) AS j
+            WHERE j.genre <> ''
+            ORDER BY j.genre
+        """)
+
+        genres = [
+            row["genre"] for row in cur.fetchall()
+        ]
+
+    return {
+        "genre": genres,
+        "language": languages
+    }
+
+
+@catalogue.get("/browse")
+def browse():
+
+    result = find_books(request.args, preview=True)
+
+    if isinstance(result, tuple):
+        abort(400, description=result[0]["error"])
+
+    keys = (
+        "q", "search", "genre", "language",
+        "min_rating", "max_pages", "sort"
+    )
+
+    filters = {
+        key: request.args[key]
+        for key in keys
+        if request.args.get(key)
+    }
+
+    return render_template(
+        "catalogue.html",
+        options=filter_options(),
+        filters=filters,
+        **result
+    )

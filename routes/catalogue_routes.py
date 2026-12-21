@@ -269,9 +269,21 @@ def similar_books(goodreads_id):
             for row in cur.fetchall()
         }
 
-    # Preserve the recommendation ranking
-    return [
-        by_id[gid]
-        for gid in ids
-        if gid in by_id
-  ]
+        # Attach an explanation to each recommended book
+    results = []
+
+    for gid in ids:
+
+        if gid not in by_id:
+            continue
+
+        item = by_id[gid]
+
+        item["reason"] = model.explain(
+            goodreads_id,
+            gid
+        )
+
+        results.append(item)
+
+    return results

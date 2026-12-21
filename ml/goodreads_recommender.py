@@ -58,18 +58,24 @@ class GoodreadsRecommender:
         ]
 
         # Convert descriptions into TF-IDF vectors
-        self.text = TfidfVectorizer(
+        text_vectorizer = TfidfVectorizer(
             stop_words="english",
             max_features=50000,
             sublinear_tf=True,
             dtype=np.float32
-        ).fit_transform(descriptions)
+        )
+
+        self.text = text_vectorizer.fit_transform(descriptions)
+        self.words = text_vectorizer.get_feature_names_out()
 
         # Keep multi-word genres together
-        self.genres = TfidfVectorizer(
+        genre_vectorizer = TfidfVectorizer(
             token_pattern=r"[^|]+",
             dtype=np.float32
-        ).fit_transform(genres)
+        )
+
+        self.genres = genre_vectorizer.fit_transform(genres)
+        self.genre_names = genre_vectorizer.get_feature_names_out()
 
     def recommend(self, goodreads_id, limit=5):
 
@@ -118,3 +124,39 @@ class GoodreadsRecommender:
                 break
 
         return results
+
+    def explain(self, goodreads_id, match_id):
+
+        i = self.lookup.get(goodreads_id)
+        j = self.lookup.get(match_id)
+
+        if i is None or j is None or i == j:
+            return {}
+
+        # Find features contributing to similarity
+        def strongest(matrix, labels, limit):
+
+            shared = matrix[i].multiply(matrix[j])
+
+            order = np.argsort(
+                -shared.data,
+                kind="stable"
+            )
+
+            return [
+                str(labels[shared.indices[k]])
+                for k in order[:limit]
+            ]
+
+        return {
+            "genres": strongest(
+                self.genres,
+                self.genre_names,
+                3
+            ),
+            "words": strongest(
+                self.text,
+                self.words,
+                2
+            )
+        }

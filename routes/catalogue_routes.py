@@ -171,20 +171,65 @@ def browse():
     if isinstance(result, tuple):
         abort(400, description=result[0]["error"])
 
+    return render_template(
+        "catalogue.html",
+        options=filter_options(),
+        filters=browse_filters(),
+        **result
+    )
+
+
+def browse_filters():
     keys = (
         "q", "search", "genre", "language",
         "min_rating", "max_pages", "sort"
     )
 
-    filters = {
+    return {
         key: request.args[key]
         for key in keys
         if request.args.get(key)
     }
 
+
+@catalogue.get("/catalogue/<int:goodreads_id>")
+def book_detail(goodreads_id):
+
+    with mysql.connection.cursor() as cur:
+
+        cur.execute("""
+            SELECT
+                title,
+                authors,
+                image,
+                description,
+                language,
+                pages,
+                genres,
+                isbn13,
+                goodreads_rating AS rating,
+                ratings_count
+            FROM booksense_v2.goodreads_books
+            WHERE goodreads_id = %s
+        """, (goodreads_id,))
+
+        book = cur.fetchone()
+
+    if book is None:
+        abort(404)
+
+    book["genres"] = json.loads(
+        book["genres"] or "[]"
+    ) or []
+
+    page = request.args.get("page", 1, type=int)
+
+    if not 1 <= page <= 100000:
+        page = 1
+
     return render_template(
-        "catalogue.html",
-        options=filter_options(),
-        filters=filters,
-        **result
+        "catalogue_detail.html",
+        book=book,
+        page=page,
+        filters=browse_filters()
     )

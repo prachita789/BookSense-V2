@@ -3,6 +3,8 @@ import json
 from functools import lru_cache
 from flask import Blueprint, abort, current_app, render_template, request
 from extensions import mysql
+from ml.description_cleaner import format_description
+from utils.author_utils import format_authors
 
 catalogue = Blueprint("catalogue", __name__)
 
@@ -113,9 +115,20 @@ def find_books(args, *, preview=False):
 
     # Convert JSON genres into Python lists
     for book in books:
+
         book["genres"] = json.loads(
             book["genres"] or "[]"
         )
+
+        if preview:
+
+            book["authors"] = format_authors(
+                book["authors"]
+            )
+
+            book["description"] = format_description(
+                book["description"]
+            )
 
     return {
         "books": books,
@@ -222,6 +235,14 @@ def book_detail(goodreads_id):
         book["genres"] or "[]"
     ) or []
 
+    book["authors"] = format_authors(
+        book["authors"]
+    )
+
+    book["description"] = format_description(
+        book["description"]
+    )
+
     page = request.args.get("page", 1, type=int)
 
     if not 1 <= page <= 100000:
@@ -278,6 +299,9 @@ def similar_books(goodreads_id):
             continue
 
         item = by_id[gid]
+        item["authors"] = format_authors(
+            item["authors"]
+        )
 
         item["reason"] = model.explain(
             goodreads_id,

@@ -9,39 +9,55 @@ from utils.author_utils import author_key
 
 # Exclude generic words from recommendation explanations
 GENERIC_WORDS = {
-    "acclaimed", "author", "book", "books", "boy", "character",
-    "characters", "course", "easy", "edition", "girl", "group",
-    "literature", "novel", "publisher", "really", "story",
-    "suddenly", "written"
+    "acclaimed",
+    "author",
+    "book",
+    "books",
+    "boy",
+    "character",
+    "characters",
+    "course",
+    "easy",
+    "edition",
+    "girl",
+    "group",
+    "literature",
+    "novel",
+    "publisher",
+    "really",
+    "story",
+    "suddenly",
+    "written",
 }
 
 
 # Identify sample editions and book collections
 COLLECTION = re.compile(
     r"\b(sampler|box(?:ed)?\s*set|omnibus)\b| / .+ / |#\d+\s*[-\u2013]\s*\d+",
-    re.IGNORECASE
+    re.IGNORECASE,
+)
+
+SERIES_BUNDLE = re.compile(
+    r"\b(?:entire|complete)\s+(?:series|saga|trilogy)\s+"
+    r"(?:on audio(?:book)?s?|on CDs?|in one (?:volume|collection|book))\b",
+    re.IGNORECASE,
 )
 
 
-class GoodreadsRecommender:
+class BookRecommender:
 
     def __init__(self, books):
 
         # Map Goodreads IDs to matrix positions
         self.ids = [b["goodreads_id"] for b in books]
 
-        self.lookup = {
-            gid: i for i, gid in enumerate(self.ids)
-        }
+        self.lookup = {gid: i for i, gid in enumerate(self.ids)}
 
         # Normalize titles and author names for duplicate detection
         self.keys = [
             (
-                re.sub(
-                    r"\W+", " ", b["title"].casefold()
-                ).strip(),
-
-                author_key(b["authors"])
+                re.sub(r"\W+", " ", b["title"].casefold()).strip(),
+                author_key(b["authors"]),
             )
             for b in books
         ]
@@ -50,44 +66,33 @@ class GoodreadsRecommender:
         self.skip = {
             i for i, b in enumerate(books)
             if COLLECTION.search(b["title"])
+            or SERIES_BUNDLE.search(b["description"] or "")
         }
 
         # Remove publisher notices before vectorization
-        descriptions = [
-            clean_description(b["description"])
-            for b in books
-        ]
+        descriptions = [clean_description(b["description"]) for b in books]
 
         # Prepare genres
-        genres = [
-            "|".join(json.loads(b["genres"] or "[]") or [])
-            for b in books
-        ]
+        genres = ["|".join(json.loads(b["genres"] or "[]") or []) for b in books]
 
         # Convert descriptions into TF-IDF vectors
         text_vectorizer = TfidfVectorizer(
             stop_words="english",
             max_features=50000,
             sublinear_tf=True,
-            dtype=np.float32
+            dtype=np.float32,
         )
 
         self.text = text_vectorizer.fit_transform(descriptions)
         self.words = text_vectorizer.get_feature_names_out()
 
         # Identify words occurring in more than 5% of books
-        counts = np.bincount(
-            self.text.indices,
-            minlength=len(self.words)
-        )
+        counts = np.bincount(self.text.indices, minlength=len(self.words))
 
         self.common_words = counts > max(2, len(books) * 0.05)
 
         # Keep multi-word genres together
-        genre_vectorizer = TfidfVectorizer(
-            token_pattern=r"[^|]+",
-            dtype=np.float32
-        )
+        genre_vectorizer = TfidfVectorizer(token_pattern=r"[^|]+", dtype=np.float32)
 
         self.genres = genre_vectorizer.fit_transform(genres)
         self.genre_names = genre_vectorizer.get_feature_names_out()
@@ -105,11 +110,61 @@ class GoodreadsRecommender:
         genres = self.genres @ self.genres[i].T
 
         # Combine description and genre similarity
-        scores = (
-            0.7 * text + 0.3 * genres
-        ).toarray().ravel()
+        scores = (0.7 * text + 0.3 * genres).toarray().ravel()
 
-        seen = {self.keys[i]}
+        return self._rank(scores, {goodreads_id}, limit)
+
+    def recommend_for_user(self, preferred_ids, ratings, moods, saved_ids, limit=8):
+
+        preferred = {int(gid) for gid in preferred_ids}
+        excluded = preferred | set(ratings) | set(saved_ids)
+
+        weights = np.zeros(len(self.ids), dtype=np.float32)
+
+        # Build the reader profile
+        for gid in preferred:
+            if gid in self.lookup:
+                weights[self.lookup[gid]] = 1.0
+
+        # Apply explicit rating preferences
+        for gid, rating in ratings.items():
+            if gid in self.lookup:
+                weights[self.lookup[gid]] = (float(rating) - 3.0) / 2.0
+
+        def similarity(matrix):
+            profile = matrix.T @ weights
+            norm = np.linalg.norm(profile)
+
+            if norm:
+                profile /= norm
+
+            return matrix @ profile
+
+        scores = np.zeros(len(self.ids), dtype=np.float32)
+
+        if weights.any():
+            scores += 0.7 * similarity(self.text)
+            scores += 0.3 * similarity(self.genres)
+
+        # Apply reading mood preferences
+        tags = {m.strip().lower() for m in moods}
+
+        if "thoughtful" in tags:
+            tags.update({"philosophy", "literary fiction", "psychology"})
+
+        mask = np.isin(self.genre_names, list(tags))
+
+        if mask.any():
+            scores += 0.15 * (self.genres @ mask.astype(np.float32))
+
+        return self._rank(scores, excluded, limit)
+
+    def _rank(self, scores, excluded, limit):
+
+        if limit <= 0:
+            return []
+
+        seen = {self.keys[self.lookup[gid]] for gid in excluded if gid in self.lookup}
         counts = Counter()
         results = []
 
@@ -123,11 +178,7 @@ class GoodreadsRecommender:
             author = key[1]
 
             # Avoid duplicates and excessive author repetition
-            if (
-                j in self.skip
-                or key in seen
-                or (author and counts[author] >= 2)
-            ):
+            if j in self.skip or key in seen or (author and counts[author] >= 2):
                 continue
 
             seen.add(key)
@@ -153,10 +204,7 @@ class GoodreadsRecommender:
 
             shared = matrix[i].multiply(matrix[j])
 
-            order = np.argsort(
-                -shared.data,
-                kind="stable"
-            )
+            order = np.argsort(-shared.data, kind="stable")
 
             result = []
 
@@ -182,15 +230,6 @@ class GoodreadsRecommender:
             return result
 
         return {
-            "genres": strongest(
-                self.genres,
-                self.genre_names,
-                3
-            ),
-            "words": strongest(
-                self.text,
-                self.words,
-                2,
-                words=True
-            )
+            "genres": strongest(self.genres, self.genre_names, 3),
+            "words": strongest(self.text, self.words, 2, words=True),
         }

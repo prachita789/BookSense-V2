@@ -21,7 +21,7 @@ Dashboard - BookSense
         </h1>
 
         <p class="text-muted">
-           Your reading activity and popular Goodreads books.
+            Your reading activity and suggestions for what to read next.
         </p>
 
     </div>
@@ -45,9 +45,11 @@ Dashboard - BookSense
 
     </div>
 
-        <!-- RECOMMENDATIONS -->
+    <!-- RECOMMENDATIONS -->
 
-    <h3 class="fw-bold mb-4">Popular on Goodreads</h3>
+    <h3 class="fw-bold mb-4">
+        {{ 'Recommended for You' if personalized else 'Popular Picks' }}
+    </h3>
 
     {% set fallback = url_for('static', filename='img/placeholder.svg') %}
 
@@ -57,20 +59,15 @@ Dashboard - BookSense
 
         <div class="col-6 col-md-4 col-lg-3">
 
-            <a class="text-decoration-none"
-               href="{{ url_for('catalogue.book_detail',
+            <a class="text-decoration-none" href="{{ url_for('catalogue.book_detail',
                         goodreads_id=book.goodreads_id) }}">
 
                 <div class="book-card">
 
                     <div class="book-img-wrap">
 
-                        <img class="book-cover"
-                             src="{{ book.image or fallback }}"
-                             alt=""
-                             loading="lazy"
-                             data-fallback="{{ fallback }}"
-                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+                        <img class="book-cover" src="{{ book.image or fallback }}" alt="" loading="lazy"
+                            data-fallback="{{ fallback }}" onerror="this.onerror=null;this.src=this.dataset.fallback">
 
                     </div>
 
@@ -91,7 +88,11 @@ Dashboard - BookSense
                         {% endif %}
 
                         <div class="rating-pill">
-                            ★ {{ book.rating }}
+                            {% if book.rating is not none %}
+                            &#9733; {{ book.rating }}
+                            {% else %}
+                            Not yet rated
+                            {% endif %}
                         </div>
 
                     </div>

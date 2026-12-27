@@ -1,10 +1,7 @@
 import json
 
 from functools import lru_cache
-from flask import (
-    Blueprint, abort, current_app,
-    render_template, request, session
-)
+from flask import Blueprint, abort, current_app, render_template, request, session
 from extensions import mysql
 from ml.description_cleaner import format_description
 from utils.author_utils import format_authors
@@ -29,27 +26,17 @@ def find_books(args, *, preview=False):
         pages = int(args.get("max_pages") or 0)
 
     except ValueError:
-        return {
-            "error": "Use numbers for page, min_rating and max_pages"
-        }, 400
+        return {"error": "Use numbers for page, min_rating and max_pages"}, 400
 
-    if (
-        not 1 <= page <= 100000
-        or not 0 <= rating <= 5
-        or not 0 <= pages <= 100000
-    ):
-        return {
-            "error": "Invalid page, min_rating or max_pages"
-        }, 400
+    if not 1 <= page <= 100000 or not 0 <= rating <= 5 or not 0 <= pages <= 100000:
+        return {"error": "Invalid page, min_rating or max_pages"}, 400
 
     where = []
     params = []
 
     # Search by title or author
     if q:
-        where.append(
-            "(LOCATE(%s, title) > 0 OR LOCATE(%s, authors) > 0)"
-        )
+        where.append("(LOCATE(%s, title) > 0 OR LOCATE(%s, authors) > 0)")
         params.extend([q, q])
 
     # Language filter
@@ -59,9 +46,7 @@ def find_books(args, *, preview=False):
 
     # Genre filter
     if genre:
-        where.append(
-            "JSON_CONTAINS(genres, JSON_QUOTE(%s))"
-        )
+        where.append("JSON_CONTAINS(genres, JSON_QUOTE(%s))")
         params.append(genre)
 
     # Minimum rating
@@ -85,10 +70,7 @@ def find_books(args, *, preview=False):
 
     with mysql.connection.cursor() as cur:
 
-        cur.execute(
-            "SELECT COUNT(*) AS total" + sql,
-            params
-        )
+        cur.execute("SELECT COUNT(*) AS total" + sql, params)
 
         total = cur.fetchone()["total"]
 
@@ -99,7 +81,8 @@ def find_books(args, *, preview=False):
 
         extra = ", description" if preview else ""
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT
                 goodreads_id,
                 title,
@@ -113,32 +96,29 @@ def find_books(args, *, preview=False):
             {sql}
             ORDER BY {order}, goodreads_id
             LIMIT %s OFFSET %s
-        """, params + [size, (page - 1) * size])
+        """,
+            params + [size, (page - 1) * size],
+        )
         books = cur.fetchall()
 
     # Convert JSON genres into Python lists
     for book in books:
 
-        book["genres"] = json.loads(
-            book["genres"] or "[]"
-        )
+        book["genres"] = json.loads(book["genres"] or "[]")
 
         if preview:
 
-            book["authors"] = format_authors(
-                book["authors"]
-            )
+            book["authors"] = format_authors(book["authors"])
 
-            book["description"] = format_description(
-                book["description"]
-            )
+            book["description"] = format_description(book["description"])
 
     return {
         "books": books,
         "total": total,
         "page": page,
-        "total_pages": (total + size - 1) // size
+        "total_pages": (total + size - 1) // size,
     }
+
 
 @lru_cache(maxsize=1)
 def filter_options():
@@ -152,9 +132,7 @@ def filter_options():
             ORDER BY language
         """)
 
-        languages = [
-            row["language"] for row in cur.fetchall()
-        ]
+        languages = [row["language"] for row in cur.fetchall()]
 
         cur.execute("""
             SELECT DISTINCT j.genre
@@ -169,14 +147,9 @@ def filter_options():
             ORDER BY j.genre
         """)
 
-        genres = [
-            row["genre"] for row in cur.fetchall()
-        ]
+        genres = [row["genre"] for row in cur.fetchall()]
 
-    return {
-        "genre": genres,
-        "language": languages
-    }
+    return {"genre": genres, "language": languages}
 
 
 @catalogue.get("/browse")
@@ -188,24 +161,14 @@ def browse():
         abort(400, description=result[0]["error"])
 
     return render_template(
-        "catalogue.html",
-        options=filter_options(),
-        filters=browse_filters(),
-        **result
+        "catalogue.html", options=filter_options(), filters=browse_filters(), **result
     )
 
 
 def browse_filters():
-    keys = (
-        "q", "search", "genre", "language",
-        "min_rating", "max_pages", "sort"
-    )
+    keys = ("q", "search", "genre", "language", "min_rating", "max_pages", "sort")
 
-    return {
-        key: request.args[key]
-        for key in keys
-        if request.args.get(key)
-    }
+    return {key: request.args[key] for key in keys if request.args.get(key)}
 
 
 @catalogue.get("/catalogue/<int:goodreads_id>")
@@ -213,7 +176,8 @@ def book_detail(goodreads_id):
 
     with mysql.connection.cursor() as cur:
 
-        cur.execute("""
+        cur.execute(
+            """
             SELECT
                 b.goodreads_id,
                 b.title,
@@ -232,23 +196,19 @@ def book_detail(goodreads_id):
                 ON w.goodreads_id = b.goodreads_id
                 AND w.user_id = %s
             WHERE b.goodreads_id = %s
-        """, (session.get("user_id"), goodreads_id))
+        """,
+            (session.get("user_id"), goodreads_id),
+        )
 
         book = cur.fetchone()
     if book is None:
         abort(404)
 
-    book["genres"] = json.loads(
-        book["genres"] or "[]"
-    ) or []
+    book["genres"] = json.loads(book["genres"] or "[]") or []
 
-    book["authors"] = format_authors(
-        book["authors"]
-    )
+    book["authors"] = format_authors(book["authors"])
 
-    book["description"] = format_description(
-        book["description"]
-    )
+    book["description"] = format_description(book["description"])
 
     page = request.args.get("page", 1, type=int)
 
@@ -260,12 +220,13 @@ def book_detail(goodreads_id):
         book=book,
         similar=similar_books(goodreads_id),
         page=page,
-        filters=browse_filters()
+        filters=browse_filters(),
     )
+
 
 def similar_books(goodreads_id):
 
-    model = current_app.extensions.get("goodreads")
+    model = current_app.extensions.get("books")
 
     if model is None:
         return []
@@ -281,7 +242,8 @@ def similar_books(goodreads_id):
 
     with mysql.connection.cursor() as cur:
 
-        cur.execute(f"""
+        cur.execute(
+            f"""
             SELECT
                 goodreads_id,
                 title,
@@ -290,12 +252,11 @@ def similar_books(goodreads_id):
                 goodreads_rating AS rating
             FROM booksense_v2.goodreads_books
             WHERE goodreads_id IN ({placeholders})
-        """, tuple(ids))
+        """,
+            tuple(ids),
+        )
 
-        by_id = {
-            row["goodreads_id"]: row
-            for row in cur.fetchall()
-        }
+        by_id = {row["goodreads_id"]: row for row in cur.fetchall()}
 
         # Attach an explanation to each recommended book
     results = []
@@ -306,14 +267,9 @@ def similar_books(goodreads_id):
             continue
 
         item = by_id[gid]
-        item["authors"] = format_authors(
-            item["authors"]
-        )
+        item["authors"] = format_authors(item["authors"])
 
-        item["reason"] = model.explain(
-            goodreads_id,
-            gid
-        )
+        item["reason"] = model.explain(goodreads_id, gid)
 
         results.append(item)
 

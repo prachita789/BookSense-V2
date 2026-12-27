@@ -19,6 +19,7 @@ app = Flask(
     static_folder=os.path.join(base_path, "static"),
 )
 app.config.from_object(Config)
+app.config["SESSION_COOKIE_NAME"] = "booksense_v2_session"
 
 mysql.init_app(app)
 

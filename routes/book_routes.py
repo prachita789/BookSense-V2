@@ -1,9 +1,9 @@
 from textblob import TextBlob
 import extensions
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request
 from utils.book_utils import prepare_book, prepare_books, clean_genre
 
-books = Blueprint('books', __name__)
+books = Blueprint("books", __name__)
 
 RATINGS_SUBQUERY = """
     LEFT JOIN (
@@ -18,7 +18,8 @@ RATINGS_SUBQUERY = """
 
 # HOME PAGE
 
-@books.route('/')
+
+@books.route("/")
 def home():
     from extensions import mysql
 
@@ -42,28 +43,29 @@ def home():
     popular_books = cur.fetchall()
 
     for book in popular_books:
-        book['display_genre'] = clean_genre(book.get('categories', ''))
+        book["display_genre"] = clean_genre(book.get("categories", ""))
 
     popular_books = prepare_books(popular_books)
 
     cur.close()
 
-    return render_template('home.html', popular_books=popular_books)
+    return render_template("home.html", popular_books=popular_books)
 
 
 # BROWSE PAGE
 
-@books.route('/browse/amazon')
+
+@books.route("/browse/amazon")
 def browse():
     from extensions import mysql
 
-    page   = request.args.get('page', 1, type=int)
-    search = request.args.get('search', '').strip()
-    genre  = request.args.get('genre',  '').strip()
-    sort   = request.args.get('sort',   '').strip()
+    page = request.args.get("page", 1, type=int)
+    search = request.args.get("search", "").strip()
+    genre = request.args.get("genre", "").strip()
+    sort = request.args.get("sort", "").strip()
 
     per_page = 20
-    offset   = (page - 1) * per_page
+    offset = (page - 1) * per_page
 
     cur = mysql.connection.cursor()
 
@@ -115,39 +117,41 @@ def browse():
     books_list = cur.fetchall()
 
     for book in books_list:
-        book['display_genre'] = clean_genre(book.get('categories', ''))
+        book["display_genre"] = clean_genre(book.get("categories", ""))
 
     books_list = prepare_books(books_list)
 
     count_query = f"SELECT COUNT(*) AS total {base_query}"
     cur.execute(count_query, params)
-    total = cur.fetchone()['total']
+    total = cur.fetchone()["total"]
 
     cur.close()
 
     total_pages = (total + per_page - 1) // per_page
 
     return render_template(
-        'browse.html',
+        "browse.html",
         books=books_list,
         page=page,
         total_pages=total_pages,
         total=total,
         search=search,
         genre=genre,
-        sort=sort
+        sort=sort,
     )
 
 
 # BOOK DETAIL PAGE
 
-@books.route('/book/<int:book_id>')
+
+@books.route("/book/<int:book_id>")
 def book_detail(book_id):
     from extensions import mysql
 
     cur = mysql.connection.cursor()
 
-    cur.execute(f"""
+    cur.execute(
+        f"""
         SELECT
             b.id,
             b.title AS display_title,
@@ -162,7 +166,9 @@ def book_detail(book_id):
         FROM books b
         {RATINGS_SUBQUERY}
         WHERE b.id = %s
-    """, (book_id,))
+    """,
+        (book_id,),
+    )
 
     book = cur.fetchone()
 
@@ -170,19 +176,16 @@ def book_detail(book_id):
         cur.close()
         return "Book not found", 404
 
-    book['display_genre'] = clean_genre(book.get('categories', ''))
+    book["display_genre"] = clean_genre(book.get("categories", ""))
     book = prepare_book(book)
 
-    sentiment_label    = "Neutral"
+    sentiment_label = "Neutral"
     sentiment_positive = 50
     sentiment_negative = 50
-    recommended_books  = []
+    recommended_books = []
 
-    if (
-    book.get('description')
-    and str(book['description']).lower() != 'nan'
-    ):
-        blob     = TextBlob(book['description'])
+    if book.get("description") and str(book["description"]).lower() != "nan":
+        blob = TextBlob(book["description"])
         polarity = blob.sentiment.polarity
 
         sentiment_positive = round(((polarity + 1) / 2) * 100)
@@ -197,9 +200,10 @@ def book_detail(book_id):
     recommended_books = prepare_books(recommended_books)
 
     # SIMILAR BOOKS by category
-    categories_value = book.get('display_genre', '').lower()
+    categories_value = book.get("display_genre", "").lower()
 
-    cur.execute(f"""
+    cur.execute(
+        f"""
         SELECT
             b.id,
             b.title AS display_title,
@@ -215,17 +219,19 @@ def book_detail(book_id):
             ra.ratings_count DESC,
             ra.avg_rating DESC
         LIMIT 4
-    """, (book_id, f"%{categories_value}%"))
+    """,
+        (book_id, f"%{categories_value}%"),
+    )
 
     similar_books = cur.fetchall()
     for b in similar_books:
-        b['display_genre'] = clean_genre(b.get('categories', ''))
+        b["display_genre"] = clean_genre(b.get("categories", ""))
     similar_books = prepare_books(similar_books)
 
     cur.close()
 
     return render_template(
-        'book_detail.html',
+        "book_detail.html",
         book=book,
         similar_books=similar_books,
         recommended_books=recommended_books,
@@ -233,47 +239,3 @@ def book_detail(book_id):
         sentiment_positive=sentiment_positive,
         sentiment_negative=sentiment_negative,
     )
-
-
-# RATE BOOK
-
-@books.route("/rate-book/<int:book_id>", methods=["POST"])
-def rate_book(book_id):
-    from extensions import mysql
-
-    if "user_id" not in session:
-        flash("Please login to rate books.", "warning")
-        return redirect(url_for("auth.login"))
-
-    user_id = session["user_id"]
-    rating  = request.form.get("rating")
-
-    if not rating or int(rating) not in [1, 2, 3, 4, 5]:
-        flash("Invalid rating.", "danger")
-        return redirect(url_for("books.book_detail", book_id=book_id))
-
-    cur = mysql.connection.cursor()
-
-    cur.execute("""
-        SELECT id FROM ratings
-        WHERE user_id = %s AND book_id = %s
-    """, (user_id, book_id))
-
-    existing = cur.fetchone()
-
-    if existing:
-        cur.execute("""
-            UPDATE ratings SET rating = %s
-            WHERE user_id = %s AND book_id = %s
-        """, (rating, user_id, book_id))
-    else:
-        cur.execute("""
-            INSERT INTO ratings (user_id, book_id, rating)
-            VALUES (%s, %s, %s)
-        """, (user_id, book_id, rating))
-
-    mysql.connection.commit()
-    cur.close()
-
-    flash("Rating saved successfully!", "success")
-    return redirect(url_for("books.book_detail", book_id=book_id))

@@ -21,8 +21,7 @@ Dashboard - BookSense
         </h1>
 
         <p class="text-muted">
-            Personalized insights and recommendations
-            based on your reading activity.
+           Your reading activity and popular Goodreads books.
         </p>
 
     </div>
@@ -46,72 +45,70 @@ Dashboard - BookSense
 
     </div>
 
-    <!-- RECOMMENDATIONS -->
-    <div>
+        <!-- RECOMMENDATIONS -->
 
-        <h3 class="fw-bold mb-4">
-            Personalized Recommendations
-        </h3>
+    <h3 class="fw-bold mb-4">Popular on Goodreads</h3>
 
-        <div class="row g-4">
+    {% set fallback = url_for('static', filename='img/placeholder.svg') %}
 
-            {% for book in recommended_books %}
+    <div class="row g-4">
 
-            <div class="col-6 col-md-4 col-lg-3">
+        {% for book in recommended_books %}
 
-                <a href="/book/{{ book.id }}" class="text-decoration-none">
+        <div class="col-6 col-md-4 col-lg-3">
 
-                    <div class="book-card">
+            <a class="text-decoration-none"
+               href="{{ url_for('catalogue.book_detail',
+                        goodreads_id=book.goodreads_id) }}">
 
-                        <div class="book-img-wrap">
+                <div class="book-card">
 
-                            {% if book.cover_url %}
-                            <img src="{{ book.cover_url }}" class="book-cover"
-                                onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
-                            {% else %}
-                            <div class="book-fallback">
-                                <div class="fallback-title">
-                                    {{ book.clean_title[:28] }}
-                                </div>
-                                <div class="fallback-author">
-                                    {{ book.author[:22] }}
-                                </div>
-                            </div>
-                            {% endif %}
+                    <div class="book-img-wrap">
 
+                        <img class="book-cover"
+                             src="{{ book.image or fallback }}"
+                             alt=""
+                             loading="lazy"
+                             data-fallback="{{ fallback }}"
+                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+
+                    </div>
+
+                    <div class="book-content">
+
+                        <div class="book-title">
+                            {{ book.title }}
                         </div>
 
-                        <div class="book-content">
+                        <div class="book-author">
+                            {{ book.authors }}
+                        </div>
 
-                            <div class="book-title">
-                                {{ book.clean_title[:40] }}
-                            </div>
+                        {% if book.genre %}
+                        <span class="genre-pill">
+                            {{ book.genre }}
+                        </span>
+                        {% endif %}
 
-                            <div class="book-author">
-                                {{ book.author[:30] }}
-                            </div>
-
-                            {% if book.display_genre %}
-                            <span class="genre-pill">
-                                {{ book.display_genre }}
-                            </span>
-                            {% endif %}
-
-                            <div class="rating-pill">
-                                ⭐ {{ book.display_rating }}
-                            </div>
-
+                        <div class="rating-pill">
+                            ★ {{ book.rating }}
                         </div>
 
                     </div>
 
-                </a>
+                </div>
 
-            </div>
-
-            {% endfor %}
+            </a>
 
         </div>
+
+        {% else %}
+
+        <p class="text-muted">
+            No more books to show right now.
+        </p>
+
+        {% endfor %}
 
     </div>
 

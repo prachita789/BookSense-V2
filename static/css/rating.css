@@ -1,0 +1,70 @@
+.rating-stars {
+    display: flex;
+    position: relative;
+    width: 15rem;
+    margin-bottom: .75rem;
+    color: #adb5bd;
+}
+
+.rating-stars label {
+    width: 1.5rem;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.rating-stars label:first-child {
+    width: 3rem;
+}
+
+.rating-stars span {
+    display: block;
+    width: 3rem;
+    text-align: center;
+    font: 2.4rem/3rem Arial, sans-serif;
+}
+
+.rating-stars label:nth-child(odd):not(:first-child) span {
+    margin-left: -1.5rem;
+}
+
+.rating-stars label:focus-within {
+    outline: 2px solid #6b202c;
+}
+
+.rating-stars small {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: .8rem;
+    white-space: nowrap;
+    color: #6b202c;
+}
+
+.rating-stars label:has(:checked),
+.rating-stars label:has(~ label :checked) {
+    color: #b77906;
+}
+
+.rating-stars input:checked ~ small {
+    display: block;
+}
+
+@media (hover: hover) {
+
+    .rating-stars:has(label:hover) label {
+        color: #adb5bd;
+    }
+
+    .rating-stars:has(label:hover) small {
+        display: none;
+    }
+
+    .rating-stars:has(label:hover) label:hover,
+    .rating-stars:has(label:hover) label:has(~ label:hover) {
+        color: #b77906;
+    }
+
+    .rating-stars:has(label:hover) label:hover small {
+        display: block;
+    }
+}

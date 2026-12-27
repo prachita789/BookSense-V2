@@ -14,8 +14,6 @@
 
         <h1 class="fw-bold">Find your next read</h1>
 
-        <a href="/browse/amazon">Amazon collection</a>
-
     </div>
 
     <!-- Search and filters -->
@@ -137,7 +135,7 @@
                 </span>
 
                 <span class="small">
-                    {{ '★ %.2f'|format(b.rating)
+                    {{ '★ %.1f'|format(b.rating)
                     if b.rating is not none else 'Unrated' }}
                 </span>
 
@@ -171,7 +169,7 @@
                                 {% endif %}
                             </p>
 
-                             <p>{{ b.genres|join(' · ') }}</p>
+                            <p>{{ b.genres|join(' · ') }}</p>
 
                             <p>
                                 {{ b.description or

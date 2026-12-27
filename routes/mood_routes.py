@@ -1,64 +1,54 @@
+import json
+
 from flask import Blueprint, render_template, request
 
-from utils.book_utils import prepare_books, clean_genre
+from extensions import mysql
+from ml.mood_recommender import MOOD_GENRES, rank_mood_books
 
-mood_bp = Blueprint('mood', __name__)
-
-# Curated category-based moods that map well to Amazon Books categories
-MOOD_CATEGORIES = [
-    'Fiction',
-    'Romance',
-    'Mystery',
-    'Fantasy',
-    'Science Fiction',
-    'Self Help',
-    'Biography',
-    'History',
-    'Comics',
-    'Business',
-]
+mood_bp = Blueprint("mood", __name__)
 
 
-@mood_bp.route('/mood')
+@mood_bp.get("/mood")
 def mood():
-    from extensions import mysql
 
-    selected_mood = request.args.get('mood', '').strip().lower()
+    selected = request.args.get("mood", "").strip().capitalize()
 
-    cur = mysql.connection.cursor()
-    books_list = []
+    tags = MOOD_GENRES.get(selected)
+    books = []
 
-    if selected_mood:
-        cur.execute("""
-            SELECT
-                b.id,
-                b.title AS display_title,
-                b.authors,
-                b.image,
-                b.categories,
-                COALESCE(ra.avg_rating, 0) AS avg_rating
-            FROM books b
-            LEFT JOIN (
-                SELECT book_id, AVG(rating) AS avg_rating
-                FROM reviews GROUP BY book_id
-            ) ra ON ra.book_id = b.id
-            WHERE LOWER(b.categories) LIKE %s
-            ORDER BY ra.avg_rating DESC
-            LIMIT 20
-        """, (f"%{selected_mood}%",))
+    if tags:
 
-        books_list = cur.fetchall()
+        with mysql.connection.cursor() as cur:
 
-        for b in books_list:
-            b['display_genre'] = clean_genre(b.get('categories', ''))
+            cur.execute("""
+                SELECT
+                    goodreads_id,
+                    title,
+                    authors,
+                    image,
+                    description,
+                    genres,
+                    ratings_count,
+                    goodreads_rating AS rating
 
-        books_list = prepare_books(books_list)
+                FROM booksense_v2.goodreads_books
 
-    cur.close()
+                WHERE JSON_OVERLAPS(genres, %s)
+
+                ORDER BY ratings_count DESC, goodreads_id
+
+                LIMIT 200
+            """, (json.dumps(tags),))
+
+            books = rank_mood_books(
+                cur.fetchall(),
+                selected,
+                limit=20
+            )
 
     return render_template(
-        'mood.html',
-        moods=MOOD_CATEGORIES,
-        selected_mood=selected_mood,
-        books=books_list
+        "mood.html",
+        moods=MOOD_GENRES,
+        selected=selected,
+        books=books
     )

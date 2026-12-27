@@ -1,71 +1,88 @@
-from flask import Blueprint, render_template, session, redirect, url_for
+from flask import Blueprint, redirect, render_template, session, url_for
 
 from extensions import mysql
-from ml.hybrid import get_hybrid_recommendations
-from utils.book_utils import prepare_books, clean_genre
-
+from ml.hybrid import get_personalized_books
+from utils.author_utils import format_authors
 
 recommendations = Blueprint("recommendations", __name__)
 
 
-@recommendations.route("/dashboard")
+def get_popular_books(cur, user_id):
+
+    cur.execute("""
+        SELECT
+            b.goodreads_id,
+            b.title,
+            b.authors,
+            b.image,
+            b.goodreads_rating AS rating,
+            b.genres->>'$[0]' AS genre
+        FROM booksense_v2.goodreads_books b
+        WHERE b.goodreads_rating IS NOT NULL
+
+          AND NOT EXISTS (
+              SELECT 1 FROM booksense_v2.user_books w
+              WHERE w.user_id = %s
+              AND w.goodreads_id = b.goodreads_id
+          )
+
+          AND NOT EXISTS (
+              SELECT 1 FROM booksense_v2.user_ratings r
+              WHERE r.user_id = %s
+              AND r.goodreads_id = b.goodreads_id
+          )
+
+          AND NOT EXISTS (
+              SELECT 1 FROM booksense_v2.user_preferences p
+              WHERE p.user_id = %s
+              AND p.preference_type = 'preferred_book'
+              AND p.preference_value = CAST(b.goodreads_id AS CHAR)
+          )
+
+        ORDER BY b.ratings_count DESC, b.goodreads_id
+        LIMIT 8
+    """, (user_id, user_id, user_id))
+
+    return cur.fetchall()
+
+
+@recommendations.get("/dashboard")
 def dashboard():
-    if "user_id" not in session:
+
+    user_id = session.get("user_id")
+
+    if not user_id:
         return redirect(url_for("auth.login"))
 
-    user_id = session["user_id"]
-    cur = mysql.connection.cursor()
+    with mysql.connection.cursor() as cur:
 
-    # --- STATS ---
-    cur.execute("""
-        SELECT COUNT(*) AS total
-        FROM ratings
-        WHERE user_id = %s 
-    """, (user_id,))
-    ratings_count = cur.fetchone()["total"]
-
-    cur.execute("""
-        SELECT COUNT(*) AS total
-        FROM wishlist
-        WHERE user_id = %s
-    """, (user_id,))
-    wishlist_count = cur.fetchone()["total"]
-
-    # --- HYBRID RECOMMENDATIONS ---
-    recommended_books = get_hybrid_recommendations(user_id)
-
-    if not recommended_books:
+        # Reading statistics
         cur.execute("""
             SELECT
-                b.id,
-                b.title AS display_title,
-                b.authors,
-                b.image,
-                b.categories,
-                COALESCE(ra.avg_rating, 0)    AS avg_rating,
-                COALESCE(ra.ratings_count, 0) AS ratings_count
-            FROM books b
-            LEFT JOIN (
-                SELECT book_id, AVG(rating) AS avg_rating, COUNT(review_id) AS ratings_count
-                FROM reviews GROUP BY book_id
-            ) ra ON ra.book_id = b.id
-            WHERE ra.avg_rating IS NOT NULL
-            ORDER BY ra.avg_rating DESC, ra.ratings_count DESC
-            LIMIT 8
-        """)
-        recommended_books = cur.fetchall()
+                (SELECT COUNT(*) FROM booksense_v2.user_ratings
+                 WHERE user_id = %s) AS ratings_count,
 
-    recommended_books = prepare_books(recommended_books)
+                (SELECT COUNT(*) FROM booksense_v2.user_books
+                 WHERE user_id = %s) AS wishlist_count
+        """, (user_id, user_id))
 
-    for b in recommended_books:
-        b["display_genre"]  = clean_genre(b.get("categories", ""))
-        b["display_rating"] = round(float(b.get("avg_rating") or 0), 1)
+        stats = cur.fetchone()
 
-    cur.close()
+        # Personalized recommendations
+        books = get_personalized_books(cur, user_id)
+
+        personalized = bool(books)
+
+        # Fallback for readers without sufficient preferences
+        if not personalized:
+            books = get_popular_books(cur, user_id)
+
+    for book in books:
+        book["authors"] = format_authors(book["authors"])
 
     return render_template(
         "dashboard.html",
-        ratings_count=ratings_count,
-        wishlist_count=wishlist_count,
-        recommended_books=recommended_books,
+        recommended_books=books,
+        personalized=personalized,
+        **stats
     )

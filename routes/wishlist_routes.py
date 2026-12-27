@@ -1,94 +1,209 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, session
+from secrets import compare_digest, token_urlsafe
+
+from flask import (
+    Blueprint, abort, current_app, flash,
+    redirect, render_template, request,
+    session, url_for
+)
+from MySQLdb import Error
 
 from extensions import mysql
-from utils.book_utils import prepare_books
-
-wishlist_bp = Blueprint('wishlist', __name__)
+from utils.author_utils import format_authors
 
 
-# ADD TO WISHLIST
+wishlist_bp = Blueprint("wishlist", __name__)
 
-@wishlist_bp.route("/wishlist/add/<int:book_id>", methods=["POST"])
-def add_to_wishlist(book_id):
-    if "user_id" not in session:
-        flash("Please login first.", "warning")
+STATUSES = (
+    "Want to Read",
+    "Currently Reading",
+    "Read",
+    "Abandoned"
+)
+
+
+@wishlist_bp.app_template_global()
+def wishlist_token():
+
+    if "_wishlist_token" not in session:
+        session["_wishlist_token"] = token_urlsafe(32)
+
+    return session["_wishlist_token"]
+
+
+@wishlist_bp.before_request
+def protect_wishlist():
+
+    if not session.get("user_id"):
         return redirect(url_for("auth.login"))
 
-    user_id = session["user_id"]
-    cur = mysql.connection.cursor()
+    if request.method == "POST":
 
-    cur.execute("""
-        SELECT id FROM wishlist
-        WHERE user_id = %s AND book_id = %s
-    """, (user_id, book_id))
+        token = request.form.get("token", "")
 
-    if cur.fetchone():
-        flash("Book already in wishlist.", "info")
-    else:
-        cur.execute("""
-            INSERT INTO wishlist (user_id, book_id)
-            VALUES (%s, %s)
-        """, (user_id, book_id))
-        mysql.connection.commit()
-        flash("Added to wishlist successfully!", "success")
-
-    cur.close()
-    return redirect(url_for("books.book_detail", book_id=book_id))
+        if (
+            not token
+            or not token.isascii()
+            or not compare_digest(
+                token,
+                session.get("_wishlist_token", "")
+            )
+        ):
+            abort(403)
 
 
-# WISHLIST PAGE
-
-@wishlist_bp.route("/wishlist")
+@wishlist_bp.get("/wishlist")
 def wishlist():
-    if "user_id" not in session:
-        flash("Please login first.", "warning")
-        return redirect(url_for("auth.login"))
 
-    user_id = session["user_id"]
-    cur = mysql.connection.cursor()
+    with mysql.connection.cursor() as cur:
 
-    cur.execute("""
-        SELECT
-            b.id,
-            b.title AS display_title,
-            b.authors,
-            b.image,
-            b.categories,
-            COALESCE(ra.avg_rating, 0) AS avg_rating
-        FROM wishlist w
-        JOIN books b ON w.book_id = b.id
-        LEFT JOIN (
-            SELECT book_id, AVG(rating) AS avg_rating
-            FROM reviews GROUP BY book_id
-        ) ra ON ra.book_id = b.id
-        WHERE w.user_id = %s
-        ORDER BY w.id DESC
-    """, (user_id,))
+        cur.execute("""
+            SELECT
+                b.goodreads_id,
+                b.title,
+                b.authors,
+                b.image,
+                b.pages,
+                b.goodreads_rating AS rating,
+                w.status
+            FROM booksense_v2.user_books w
+            JOIN booksense_v2.goodreads_books b
+                ON b.goodreads_id = w.goodreads_id
+            WHERE w.user_id = %s
+            ORDER BY w.added_at DESC, w.id DESC
+        """, (session["user_id"],))
 
-    wishlist_books = prepare_books(cur.fetchall())
-    cur.close()
+        books = cur.fetchall()
 
-    return render_template("wishlist.html", wishlist_books=wishlist_books)
+    for book in books:
+        book["authors"] = format_authors(
+            book["authors"]
+        )
+
+    return render_template(
+        "wishlist.html",
+        books=books,
+        statuses=STATUSES
+    )
 
 
-# REMOVE FROM WISHLIST
+@wishlist_bp.post("/wishlist/<int:goodreads_id>")
+def change(goodreads_id):
 
-@wishlist_bp.route("/wishlist/remove/<int:book_id>", methods=["POST"])
-def remove_from_wishlist(book_id):
-    if "user_id" not in session:
-        flash("Please login first.", "warning")
-        return redirect(url_for("auth.login"))
+    action = request.form.get("action")
+    status = request.form.get("status")
 
-    user_id = session["user_id"]
-    cur = mysql.connection.cursor()
+    if action not in ("save", "update", "remove"):
+        abort(400)
 
-    cur.execute("""
-        DELETE FROM wishlist
-        WHERE user_id = %s AND book_id = %s
-    """, (user_id, book_id))
+    if action == "update" and status not in STATUSES:
+        abort(400)
 
-    mysql.connection.commit()
-    cur.close()
+    if not 0 < goodreads_id < 2**63:
+        abort(404)
 
-    flash("Book removed from wishlist.", "success")
-    return redirect(url_for("wishlist.wishlist"))
+    key = (session["user_id"], goodreads_id)
+    db = mysql.connection
+
+    try:
+
+        with db.cursor() as cur:
+
+            if action == "save":
+
+                cur.execute("""
+                    INSERT INTO booksense_v2.user_books
+                        (user_id, goodreads_id)
+                    SELECT %s, goodreads_id
+                    FROM booksense_v2.goodreads_books
+                    WHERE goodreads_id = %s
+                """, key)
+
+                if not cur.rowcount:
+                    db.rollback()
+                    abort(404)
+
+                message = "Saved to your wishlist."
+
+            elif action == "remove":
+
+                cur.execute("""
+                    DELETE FROM booksense_v2.user_books
+                    WHERE user_id = %s
+                      AND goodreads_id = %s
+                """, key)
+
+                message = (
+                    "Book removed."
+                    if cur.rowcount
+                    else "Already removed."
+                )
+
+            else:
+
+                cur.execute("""
+                    UPDATE booksense_v2.user_books
+                    SET
+                        started_at = CASE
+                            WHEN %s = 'Want to Read'
+                                THEN NULL
+                            WHEN %s = 'Currently Reading'
+                                THEN COALESCE(started_at, NOW())
+                            ELSE started_at
+                        END,
+
+                        completed_at = CASE
+                            WHEN %s = 'Read'
+                                THEN COALESCE(completed_at, NOW())
+                            ELSE NULL
+                        END,
+
+                        status = %s
+
+                    WHERE user_id = %s
+                      AND goodreads_id = %s
+                """, (
+                    status,
+                    status,
+                    status,
+                    status,
+                    *key
+                ))
+
+                message = (
+                    "Status updated."
+                    if cur.rowcount
+                    else "No change."
+                )
+
+        db.commit()
+        flash(message, "success")
+
+    except Error as exc:
+
+        db.rollback()
+
+        if action == "save" and exc.args[0] == 1062:
+
+            flash("Already in your wishlist.", "success")
+
+        else:
+
+            current_app.logger.error(
+                "Wishlist database error %s",
+                exc.args[0]
+            )
+
+            flash(
+                "Could not save this change. Please try again.",
+                "danger"
+            )
+
+            return redirect(
+                url_for(
+                    "catalogue.book_detail",
+                    goodreads_id=goodreads_id
+                ),
+                303
+            )
+
+    return redirect(url_for("wishlist.wishlist"), 303)

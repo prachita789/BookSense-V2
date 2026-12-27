@@ -1,7 +1,10 @@
 import json
 
 from functools import lru_cache
-from flask import Blueprint, abort, current_app, render_template, request
+from flask import (
+    Blueprint, abort, current_app,
+    render_template, request, session
+)
 from extensions import mysql
 from ml.description_cleaner import format_description
 from utils.author_utils import format_authors
@@ -212,22 +215,26 @@ def book_detail(goodreads_id):
 
         cur.execute("""
             SELECT
-                title,
-                authors,
-                image,
-                description,
-                language,
-                pages,
-                genres,
-                isbn13,
-                goodreads_rating AS rating,
-                ratings_count
-            FROM booksense_v2.goodreads_books
-            WHERE goodreads_id = %s
-        """, (goodreads_id,))
+                b.goodreads_id,
+                b.title,
+                b.authors,
+                b.image,
+                b.description,
+                b.language,
+                b.pages,
+                b.genres,
+                b.isbn13,
+                b.goodreads_rating AS rating,
+                b.ratings_count,
+                w.status AS shelf_status
+            FROM booksense_v2.goodreads_books b
+            LEFT JOIN booksense_v2.user_books w
+                ON w.goodreads_id = b.goodreads_id
+                AND w.user_id = %s
+            WHERE b.goodreads_id = %s
+        """, (session.get("user_id"), goodreads_id))
 
         book = cur.fetchone()
-
     if book is None:
         abort(404)
 

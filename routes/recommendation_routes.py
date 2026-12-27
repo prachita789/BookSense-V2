@@ -26,7 +26,7 @@ def dashboard():
 
     cur.execute("""
         SELECT COUNT(*) AS total
-        FROM wishlist
+        FROM booksense_v2.user_books
         WHERE user_id = %s
     """, (user_id,))
     wishlist_count = cur.fetchone()["total"]

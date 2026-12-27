@@ -22,7 +22,8 @@
 
                 {% if book.cover_url %}
                 <img src="{{ book.cover_url }}" class="book-cover"
-                    onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                    data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
+                    onerror="this.onerror=null; this.src=this.dataset.fallback;">
                 {% else %}
 
                 <div class="fallback-cover">
@@ -181,58 +182,14 @@
                         <div class="action-panel">
 
                             <h3 class="action-title">
-                                Rate this book
+                                Looking for your wishlist?
                             </h3>
 
-                            <p class="action-text">
-                                Help improve your future
-                                recommendations.
-                            </p>
+                            <a href="{{ url_for('catalogue.browse') }}" class="btn btn-outline-dark w-100">
 
-                            {% if session.get('user_id') %}
-
-                            <form method="POST" action="{{ url_for('books.rate_book', book_id=book.id) }}"
-                                class="rating-form">
-
-                                <input type="hidden" name="rating" id="selected-rating">
-
-                                <div class="interactive-stars">
-
-                                    {% for i in range(1, 6) %}
-
-                                    <span class="star" data-value="{{ i }}">
-                                        ☆
-                                    </span>
-
-                                    {% endfor %}
-
-                                </div>
-
-                                <button type="submit" class="submit-rating-btn">
-
-                                    Submit Rating
-
-                                </button>
-
-                            </form>
-
-                            {% else %}
-
-                            <a href="/login" class="btn btn-dark w-100 mb-3">
-
-                                Login to rate
+                                Browse Goodreads books
 
                             </a>
-
-                            {% endif %}
-
-                            <form method="POST" action="{{ url_for('wishlist.add_to_wishlist', book_id=book.id) }}">
-
-                                <button type="submit" class="wishlist-btn w-100">
-                                    ♡ Add to Wishlist
-                                </button>
-
-                            </form>
 
                         </div>
 
@@ -264,7 +221,8 @@
 
                     {% if item.cover_url %}
                     <img src="{{ item.cover_url }}"
-                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                        data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
+                        onerror="this.onerror=null; this.src=this.dataset.fallback;">
                     {% else %}
                     <div class="mini-fallback">
 
@@ -313,7 +271,8 @@
                 <div class="similar-img">
                     {% if item.cover_url %}
                     <img src="{{ item.cover_url }}"
-                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                        data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
+                        onerror="this.onerror=null; this.src=this.dataset.fallback;">
                     {% else %}
                     <div class="mini-fallback">
 

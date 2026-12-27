@@ -1,5 +1,8 @@
 import json
-
+import re
+from secrets import compare_digest, token_urlsafe
+from flask import flash, redirect, url_for
+from MySQLdb import Error
 from functools import lru_cache
 from flask import Blueprint, abort, current_app, render_template, request, session
 from extensions import mysql
@@ -190,14 +193,35 @@ def book_detail(goodreads_id):
                 b.isbn13,
                 b.goodreads_rating AS rating,
                 b.ratings_count,
-                w.status AS shelf_status
+                w.status AS shelf_status,
+                r.rating AS user_rating,
+
+                (SELECT COUNT(*)
+                 FROM booksense_v2.user_ratings u
+                 WHERE u.goodreads_id = b.goodreads_id)
+                 AS community_count,
+
+                (SELECT AVG(u.rating)
+                 FROM booksense_v2.user_ratings u
+                 WHERE u.goodreads_id = b.goodreads_id)
+                 AS community_average
             FROM booksense_v2.goodreads_books b
+
             LEFT JOIN booksense_v2.user_books w
                 ON w.goodreads_id = b.goodreads_id
                 AND w.user_id = %s
+
+            LEFT JOIN booksense_v2.user_ratings r
+                ON r.goodreads_id = b.goodreads_id
+                AND r.user_id = %s
+
             WHERE b.goodreads_id = %s
         """,
-            (session.get("user_id"), goodreads_id),
+            (
+                session.get("user_id"),
+                session.get("user_id"),
+                goodreads_id
+            ),
         )
 
         book = cur.fetchone()
@@ -274,3 +298,110 @@ def similar_books(goodreads_id):
         results.append(item)
 
     return results
+@catalogue.app_template_global()
+def rating_token():
+
+    if "_rating_token" not in session:
+        session["_rating_token"] = token_urlsafe(32)
+
+    return session["_rating_token"]
+
+
+@catalogue.post("/catalogue/<int:goodreads_id>/rating")
+def change_rating(goodreads_id):
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        return redirect(url_for("auth.login"), 303)
+
+    # Validate form token
+    token = request.form.get("token", "")
+    expected = session.get("_rating_token", "")
+
+    if (
+        not expected
+        or not token.isascii()
+        or not compare_digest(token, expected)
+    ):
+        abort(403)
+
+    if not 0 < goodreads_id < 2**63:
+        abort(404)
+
+    action = request.form.get("action")
+    rating = request.form.get("rating", "").strip()
+
+    if action not in ("save", "remove"):
+        abort(400)
+
+    # Allow ratings from 1 to 5 in half-star increments
+    if action == "save" and not re.fullmatch(
+        r"[1-4](?:\.[05])?|5(?:\.0)?", rating
+    ):
+        abort(400)
+
+    db = mysql.connection
+
+    try:
+
+        with db.cursor() as cur:
+
+            # Verify book exists
+            cur.execute("""
+                SELECT 1
+                FROM booksense_v2.goodreads_books
+                WHERE goodreads_id = %s
+            """, (goodreads_id,))
+
+            if cur.fetchone() is None:
+                db.rollback()
+                abort(404)
+
+            if action == "save":
+
+                cur.execute("""
+                    INSERT INTO booksense_v2.user_ratings
+                        (user_id, goodreads_id, rating)
+                    VALUES (%s, %s, %s)
+                    ON DUPLICATE KEY UPDATE rating = %s
+                """, (
+                    user_id,
+                    goodreads_id,
+                    rating,
+                    rating
+                ))
+
+                message = "Your rating has been saved."
+
+            else:
+
+                cur.execute("""
+                    DELETE FROM booksense_v2.user_ratings
+                    WHERE user_id = %s
+                    AND goodreads_id = %s
+                """, (user_id, goodreads_id))
+
+                message = "Your rating has been removed."
+
+        db.commit()
+        flash(message, "success")
+
+    except Error:
+
+        db.rollback()
+
+        flash(
+            "Could not change your rating. Please try again.",
+            "danger"
+        )
+
+    return redirect(
+        url_for(
+            "catalogue.book_detail",
+            goodreads_id=goodreads_id,
+            page=request.args.get("page", 1, type=int),
+            **browse_filters()
+        ),
+        303
+    )

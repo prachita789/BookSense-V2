@@ -1,61 +1,58 @@
 {% extends "base.html" %}
 
 {% block title %}
-Mood Picks - BookSense
+Discover by Mood | BookSense
+{% endblock %}
+
+{% block extra_css %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/browse.css') }}">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/mood.css') }}">
+
 {% endblock %}
 
 {% block content %}
 
-<link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/browse.css') }}"
->
-
-<link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/mood.css') }}"
->
+{% set fallback = url_for('static', filename='img/placeholder.svg') %}
 
 <div class="container py-5">
 
-    <!-- HEADER -->
-    <div class="mood-header">
+    <h1 class="fw-bold">
+        Discover by Mood
+    </h1>
 
-        <h1 class="fw-bold">
-            Mood-Based Recommendations
-        </h1>
+    <p class="text-muted mb-4">
+        What are you in the mood to read?
+    </p>
 
-        <p class="text-muted">
-            Discover books based on your reading mood.
-        </p>
+    <!-- Reading moods -->
 
-    </div>
+    <nav class="mood-filter-row" aria-label="Reading moods">
 
-    <!-- MOOD FILTERS -->
-    <div class="mood-filter-row">
+        {% for name in moods %}
 
-        {% for mood in moods %}
+        <a href="{{ url_for('mood.mood', mood=name) }}"
+           class="mood-pill{% if selected == name %} active{% endif %}"
+           {% if selected == name %}aria-current="page"{% endif %}>
 
-        <a
-            href="?mood={{ mood }}"
-            class="
-                mood-pill
-                {% if selected_mood == mood.lower() %}
-                    active
-                {% endif %}
-            "
-        >
-
-            {{ mood.title() }}
+            {{ name }}
 
         </a>
 
         {% endfor %}
 
-    </div>
+    </nav>
 
-    <!-- BOOKS -->
+    <!-- Recommended books -->
+
     {% if books %}
+
+    <h2 class="h4 mb-4">
+        {{ selected }} picks
+    </h2>
 
     <div class="row g-4">
 
@@ -63,58 +60,40 @@ Mood Picks - BookSense
 
         <div class="col-6 col-md-4 col-lg-3">
 
-            <a
-                href="/book/{{ book.id }}"
-                class="text-decoration-none"
-            >
+            <a class="book-card text-decoration-none text-body"
+               href="{{ url_for('catalogue.book_detail',
+                         goodreads_id=book.goodreads_id) }}">
 
-                <div class="book-card">
+                <div class="book-img-wrap">
 
-                    <div class="book-img-wrap">
-
-                        {% if book.cover_url %}
-
-                        <img
-                            src="{{ book.cover_url }}"
-                            class="book-cover"
-                            onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';"
-                        >
-
-                        {% else %}
-
-                        <div class="book-fallback">
-
-                            <div class="fallback-title">
-                                {{ book.clean_title[:28] }}
-                            </div>
-
-                            <div class="fallback-author">
-                                {{ book.author[:20] }}
-                            </div>
-
-                        </div>
-
-                        {% endif %}
-
-                    </div>
-
-                    <div class="book-content">
-
-                        <div class="book-title">
-                            {{ book.clean_title[:38] }}
-                        </div>
-
-                        <div class="book-author">
-                            {{ book.author[:28] }}
-                        </div>
-
-                        <div class="rating-pill">
-                            ⭐ {{ "%.1f"|format(book.avg_rating or 0) }}
-                        </div>
-
-                    </div>
+                    <img class="book-cover"
+                         src="{{ book.image or fallback }}"
+                         alt=""
+                         loading="lazy"
+                         data-fallback="{{ fallback }}"
+                         onerror="this.onerror=null;this.src=this.dataset.fallback">
 
                 </div>
+
+                <div class="book-title">
+                    {{ book.title }}
+                </div>
+
+                <div class="book-author">
+                    {{ book.authors }}
+                </div>
+
+                <div class="small text-muted mb-2">
+                    Matches {{ book.matched_genres | join(' · ') }}
+                </div>
+
+                {% if book.rating is not none %}
+
+                <strong class="mt-auto">
+                    &#9733; {{ book.rating }} / 5
+                </strong>
+
+                {% endif %}
 
             </a>
 
@@ -124,19 +103,13 @@ Mood Picks - BookSense
 
     </div>
 
-    {% else %}
+    {% elif selected and selected not in moods %}
 
-    <div class="empty-mood-state">
+    <p>Please choose one of the eight moods above.</p>
 
-        <h3>
-            Select a mood to explore books
-        </h3>
+    {% elif selected %}
 
-        <p>
-            Discover personalized reading experiences.
-        </p>
-
-    </div>
+    <p>No matches found. Try another mood.</p>
 
     {% endif %}
 

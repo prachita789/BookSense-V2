@@ -1,55 +1,98 @@
-from textblob import TextBlob
+import json
+from collections import Counter
+
+from ml.book_recommender import COLLECTION, SERIES_BUNDLE
+from utils.author_utils import author_key, format_authors
 
 
-# Moods where positive sentiment in the description is a GOOD signal.
-POSITIVE_MOODS = {"romance", "inspirational", "self help", "adventure"}
+MOOD_GENRES = {
+    "Adventurous": (
+        "Adventure", "Travel", "Survival"
+    ),
+    "Romantic": (
+        "Romance", "Contemporary Romance", "Historical Romance"
+    ),
+    "Suspenseful": (
+        "Mystery", "Thriller", "Suspense"
+    ),
+    "Imaginative": (
+        "Fantasy", "Magic", "Science Fiction"
+    ),
+    "Lighthearted": (
+        "Humor", "Comedy", "Comic Fantasy"
+    ),
+    "Thoughtful": (
+        "Philosophy", "Psychology", "Literary Fiction"
+    ),
+    "Inspirational": (
+        "Inspirational", "Self Help", "Personal Development"
+    ),
+    "Dark": (
+        "Dark", "Horror", "Dark Fantasy", "Gothic"
+    ),
+}
 
-# Moods where negative / heavy sentiment is the right signal.
-NEGATIVE_MOODS = {"dark", "mystery", "thoughtful"}
 
-# Moods where sentiment doesn't help much either way.
-NEUTRAL_MOODS  = {"fantasy", "fiction"}
+def rank_mood_books(books, mood, limit=20):
 
+    tags = MOOD_GENRES.get(mood)
 
-def _normalize_rating(r):
-    if not r:
-        return 0.0
-    return min(max(float(r) / 5.0, 0.0), 1.0)
+    if not tags or limit <= 0:
+        return []
 
+    candidates = []
 
-def calculate_mood_score(book, selected_mood):
-    
-    mood = (selected_mood or "").lower().strip()
-    book_mood = (book.get("mood_tag") or "").lower().strip()
+    for book in books:
 
-    # --- Mood tag match (0 or 1) ---
-    mood_match = 1.0 if book_mood == mood else 0.0
+        # Exclude collections and bundles
+        if COLLECTION.search(book["title"]):
+            continue
 
-    # --- Sentiment alignment (0..1) ---
-    description = book.get("description") or ""
-    sentiment = 0.0
-    if description:
-        try:
-            polarity = TextBlob(description).sentiment.polarity
-        except Exception:
-            polarity = 0.0
+        if SERIES_BUNDLE.search(book.get("description") or ""):
+            continue
 
-        if mood in POSITIVE_MOODS:
-            # Want positive polarity (0..1)
-            sentiment = max(polarity, 0.0)
-        elif mood in NEGATIVE_MOODS:
-            # Want negative polarity (we flip the sign so it becomes 0..1)
-            sentiment = max(-polarity, 0.0)
-        else:
-            # Neutral moods — sentiment doesn't matter, give half credit
-            # to avoid penalizing books just because they're neutral.
-            sentiment = 0.5
+        genres = set(
+            json.loads(book["genres"] or "[]") or []
+        )
 
-    # --- Quality ---
-    rating = _normalize_rating(book.get("avg_rating"))
+        matches = [
+            tag for tag in tags
+            if tag in genres
+        ]
 
-    score = (0.60 * mood_match +
-             0.20 * sentiment +
-             0.20 * rating)
+        if matches:
+            candidates.append({
+                **book,
+                "matched_genres": matches
+            })
 
-    return round(score, 4)
+    # Rank by genre relevance and popularity
+    candidates.sort(key=lambda b: (
+        -len(b["matched_genres"]),
+        -b["ratings_count"],
+        b["goodreads_id"],
+    ))
+
+    seen = set()
+    counts = Counter()
+    results = []
+
+    for book in candidates:
+
+        author = author_key(book["authors"])
+        key = (book["title"].strip().casefold(), author)
+
+        if key in seen or (author and counts[author] >= 2):
+            continue
+
+        seen.add(key)
+        counts[author] += 1
+
+        book["authors"] = format_authors(book["authors"])
+
+        results.append(book)
+
+        if len(results) == limit:
+            break
+
+    return results

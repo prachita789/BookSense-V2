@@ -48,32 +48,38 @@ class BookRecommender:
 
     def __init__(self, books):
 
-        # Map Goodreads IDs to matrix positions
-        self.ids = [b["goodreads_id"] for b in books]
+        self.ids = []
+        self.lookup = {}
+        self.keys = []
+        self.skip = set()
+        genres = []
 
-        self.lookup = {gid: i for i, gid in enumerate(self.ids)}
+        # Process books one at a time
+        def descriptions():
+            for i, book in enumerate(books):
 
-        # Normalize titles and author names for duplicate detection
-        self.keys = [
-            (
-                re.sub(r"\W+", " ", b["title"].casefold()).strip(),
-                author_key(b["authors"]),
-            )
-            for b in books
-        ]
+                gid = book["goodreads_id"]
+                title = book["title"]
+                text = book["description"] or ""
 
-        # Exclude identifiable collections and sample editions
-        self.skip = {
-            i for i, b in enumerate(books)
-            if COLLECTION.search(b["title"])
-            or SERIES_BUNDLE.search(b["description"] or "")
-        }
+                self.ids.append(gid)
+                self.lookup[gid] = i
 
-        # Remove publisher notices before vectorization
-        descriptions = [clean_description(b["description"]) for b in books]
+                # Normalize titles and author names
+                self.keys.append((
+                    re.sub(r"\W+", " ", title.casefold()).strip(),
+                    author_key(book["authors"]),
+                ))
 
-        # Prepare genres
-        genres = ["|".join(json.loads(b["genres"] or "[]") or []) for b in books]
+                # Exclude collections and sample editions
+                if COLLECTION.search(title) or SERIES_BUNDLE.search(text):
+                    self.skip.add(i)
+
+                # Preserve multi-word genres
+                tags = json.loads(book["genres"] or "[]") or []
+                genres.append("|".join(tags))
+
+                yield clean_description(text)
 
         # Convert descriptions into TF-IDF vectors
         text_vectorizer = TfidfVectorizer(
@@ -83,13 +89,13 @@ class BookRecommender:
             dtype=np.float32,
         )
 
-        self.text = text_vectorizer.fit_transform(descriptions)
+        self.text = text_vectorizer.fit_transform(descriptions())
         self.words = text_vectorizer.get_feature_names_out()
 
         # Identify words occurring in more than 5% of books
         counts = np.bincount(self.text.indices, minlength=len(self.words))
 
-        self.common_words = counts > max(2, len(books) * 0.05)
+        self.common_words = counts > max(2, len(self.ids) * 0.05)
 
         # Keep multi-word genres together
         genre_vectorizer = TfidfVectorizer(token_pattern=r"[^|]+", dtype=np.float32)

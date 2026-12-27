@@ -3,8 +3,7 @@
 {% block title %}Login - BookSense{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='css/login.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -42,7 +41,7 @@
                         </div>
 
                         <div class="feature-item">
-                            ⭐ Track ratings & reviews
+                            ⭐ Rate books and track your reading
                         </div>
 
                         <div class="feature-item">
@@ -68,8 +67,7 @@
                         Login to continue exploring BookSense.
                     </p>
 
-                    <form method="POST"
-                          action="/login">
+                    <form method="POST" action="/login">
 
                         <!-- EMAIL -->
                         <div class="mb-3">
@@ -78,11 +76,8 @@
                                 Email Address
                             </label>
 
-                            <input type="email"
-                                   name="email"
-                                   class="form-control login-input"
-                                   placeholder="Enter your email"
-                                   required>
+                            <input type="email" name="email" class="form-control login-input"
+                                placeholder="Enter your email" required>
 
                         </div>
 
@@ -93,17 +88,13 @@
                                 Password
                             </label>
 
-                            <input type="password"
-                                   name="password"
-                                   class="form-control login-input"
-                                   placeholder="Enter your password"
-                                   required>
+                            <input type="password" name="password" class="form-control login-input"
+                                placeholder="Enter your password" required>
 
                         </div>
 
                         <!-- BUTTON -->
-                        <button type="submit"
-                                class="btn login-btn w-100">
+                        <button type="submit" class="btn login-btn w-100">
 
                             Login
 

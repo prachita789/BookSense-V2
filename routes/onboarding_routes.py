@@ -189,8 +189,8 @@ def preferences():
 
             mysql.connection.commit()
 
-            # Temporary destination until the V2 dashboard is migrated
-            return redirect('/browse')
+            # Show personalized recommendations after onboarding
+            return redirect(url_for('recommendations.dashboard'))
 
         except Exception as e:
             mysql.connection.rollback()

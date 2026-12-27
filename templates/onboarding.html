@@ -55,12 +55,12 @@
 
                 {% for book in books %}
 
-                <div class="book-card" data-book-id="{{ book.id }}">
+                <div class="book-card" data-book-id="{{ book.goodreads_id }}">
 
                     {% if book.cover_url %}
 
                     <img src="{{ book.cover_url }}" alt="{{ book.title }}"
-                        onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                        onerror="this.onerror=null; this.src='/static/img/placeholder.svg';">
 
                     {% else %}
 
@@ -79,7 +79,7 @@
                     <p>{{ book.author }}</p>
 
                     <!-- HIDDEN CHECKBOX -->
-                    <input type="checkbox" name="selected_books" value="{{ book.id }}" hidden>
+                    <input type="checkbox" name="selected_books" value="{{ book.goodreads_id }}" hidden>
 
                     <button type="button" class="select-btn">
                         Select

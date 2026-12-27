@@ -19,35 +19,30 @@ RATINGS_SUBQUERY = """
 # HOME PAGE
 
 
-@books.route("/")
+@books.get("/")
 def home():
     from extensions import mysql
+    from utils.author_utils import format_authors
 
-    cur = mysql.connection.cursor()
-
-    cur.execute(f"""
-        SELECT
-            b.id,
-            b.title AS display_title,
-            b.authors,
-            b.image,
-            b.categories,
-            COALESCE(ra.avg_rating, 0)      AS avg_rating,
-            COALESCE(ra.ratings_count, 0)   AS ratings_count
-        FROM books b
-        {RATINGS_SUBQUERY}
-        ORDER BY ra.ratings_count DESC
-        LIMIT 12
-    """)
-
-    popular_books = cur.fetchall()
+    with mysql.connection.cursor() as cur:
+        cur.execute("""
+            SELECT goodreads_id,
+                   title AS clean_title,
+                   authors,
+                   image AS cover_url,
+                   genres->>'$[0]' AS display_genre,
+                   goodreads_rating AS avg_rating,
+                   ratings_count
+            FROM booksense_v2.goodreads_books
+            WHERE goodreads_rating IS NOT NULL AND ratings_count > 0
+            ORDER BY ratings_count DESC, goodreads_id
+            LIMIT 12
+        """)
+        popular_books = cur.fetchall()
 
     for book in popular_books:
-        book["display_genre"] = clean_genre(book.get("categories", ""))
-
-    popular_books = prepare_books(popular_books)
-
-    cur.close()
+        book["author"] = format_authors(book["authors"])
+        book["display_genre"] = book["display_genre"] or "General"
 
     return render_template("home.html", popular_books=popular_books)
 

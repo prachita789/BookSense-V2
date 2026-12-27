@@ -51,7 +51,7 @@
         <div class="section-header">
 
             <span class="section-tag">
-                CURATED FOR YOU
+                IN THE SPOTLIGHT
             </span>
 
             <h2>
@@ -59,7 +59,7 @@
             </h2>
 
             <p>
-                Highly rated books readers love to revisit.
+                Discover some of the most widely rated books.
             </p>
 
         </div>
@@ -78,7 +78,7 @@
 
                 {% for book in popular_books %}
 
-                <a href="/book/{{ book.id }}" class="recommend-card">
+                <a href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id) }}" class="recommend-card">
 
                     <!-- COVER -->
                     <div class="recommend-cover-wrap">
@@ -86,7 +86,8 @@
                         {% if book.cover_url %}
 
                         <img src="{{ book.cover_url }}" class="recommend-cover" alt="{{ book.clean_title }}"
-                            onerror="this.onerror=null; this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+                            data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
+                            onerror="this.onerror=null; this.src=this.dataset.fallback;">
 
                         {% else %}
 
@@ -106,11 +107,11 @@
                         </span>
 
                         <h4>
-                            {{ book.clean_title[:42] }}
+                            {{ book.clean_title }}
                         </h4>
 
                         <p class="recommend-author">
-                            {{ book.author[:40] }}
+                            {{ book.author }}
                         </p>
 
                         <div class="recommend-footer">
@@ -209,7 +210,7 @@
                     </h4>
 
                     <p class="text-muted mb-0">
-                        Use ratings, reviews, and insights before
+                        Compare ratings, genres and reading times before
                         investing time in your next read.
                     </p>
 

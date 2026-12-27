@@ -4,8 +4,7 @@
 
 {% block extra_css %}
 
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='css/wishlist.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wishlist.css') }}">
 
 {% endblock %}
 
@@ -28,8 +27,7 @@
 
     <article class="shelf-row">
 
-        <a class="shelf-book"
-           href="{{ url_for(
+        <a class="shelf-book" href="{{ url_for(
                'catalogue.book_detail',
                goodreads_id=book.goodreads_id
            ) }}">
@@ -40,10 +38,7 @@
 
                 {% if book.image %}
 
-                <img src="{{ book.image }}"
-                     alt=""
-                     loading="lazy"
-                     onerror="this.remove()">
+                <img src="{{ book.image }}" alt="" loading="lazy" onerror="this.remove()">
 
                 {% endif %}
 
@@ -61,19 +56,19 @@
 
                     {% if book.rating is not none %}
 
-                        <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
 
-                        {{ "%.2f"|format(book.rating) }}
+                    {{ "%.1f"|format(book.rating) }}
 
                     {% else %}
 
-                        Unrated
+                    Unrated
 
                     {% endif %}
 
                     {% if book.pages %}
 
-                        · {{ book.pages }} pages
+                    · {{ book.pages }} pages
 
                     {% endif %}
 
@@ -83,24 +78,18 @@
 
         </a>
 
-        <form method="post"
-              class="shelf-actions"
-              action="{{ url_for(
+        <form method="post" class="shelf-actions" action="{{ url_for(
                   'wishlist.change',
                   goodreads_id=book.goodreads_id
               ) }}">
 
-            <input type="hidden"
-                   name="token"
-                   value="{{ wishlist_token() }}">
+            <input type="hidden" name="token" value="{{ wishlist_token() }}">
 
-            <select name="status"
-                    aria-label="Reading status for {{ book.title }}">
+            <select name="status" aria-label="Reading status for {{ book.title }}">
 
                 {% for status in statuses %}
 
-                <option value="{{ status }}"
-                        {% if status == book.status %}selected{% endif %}>
+                <option value="{{ status }}" {% if status==book.status %}selected{% endif %}>
 
                     {{ status }}
 
@@ -110,21 +99,14 @@
 
             </select>
 
-            <button type="submit"
-                    name="action"
-                    value="update"
-                    class="shelf-update">
+            <button type="submit" name="action" value="update" class="shelf-update">
 
                 Update
 
             </button>
 
-            <button type="submit"
-                    name="action"
-                    value="remove"
-                    class="shelf-remove"
-                    aria-label="Remove {{ book.title }}"
-                    onclick="return confirm('Remove this book and its reading dates?')">
+            <button type="submit" name="action" value="remove" class="shelf-remove" aria-label="Remove {{ book.title }}"
+                onclick="return confirm('Remove this book and its reading dates?')">
 
                 <i class="bi bi-bookmark-fill"></i>
 

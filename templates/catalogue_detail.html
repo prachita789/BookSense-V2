@@ -48,7 +48,7 @@
 
                 {% if book.community_count %}
 
-                &#9733; {{ "%.2f"|format(book.community_average) }} / 5
+                &#9733; {{ "%.1f"|format(book.community_average) }} / 5
 
                 ({{ "{:,}".format(book.community_count) }}
                 {{ 'rating' if book.community_count == 1 else 'ratings' }})
@@ -69,7 +69,7 @@
 
                 {% if book.rating is not none and book.ratings_count %}
 
-                &#9733; {{ "%.2f"|format(book.rating) }} / 5
+                &#9733; {{ "%.1f"|format(book.rating) }} / 5
 
                 ({{ "{:,}".format(book.ratings_count) }} ratings)
 
@@ -271,7 +271,7 @@
                     {% if item.rating is not none %}
 
                     <span class="small">
-                        &#9733; {{ "%.2f"|format(item.rating) }}
+                        &#9733; {{ "%.1f"|format(item.rating) }}
                     </span>
 
                     {% endif %}

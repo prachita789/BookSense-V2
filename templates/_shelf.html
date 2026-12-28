@@ -1,0 +1,50 @@
+{% macro shelf(b, compact=false) %}
+
+{% set logged = session.get('user_id') %}
+{% set saved = logged and b.shelf_status %}
+
+{% set style = 'btn catalogue-save' if compact
+else 'btn btn-wine w-100' %}
+
+{% set label = 'Log in to save this book' if not logged else
+('In wishlist · ' ~ b.shelf_status
+if saved else 'Save to wishlist') %}
+
+{% set content %}
+
+<i class="bi bi-bookmark{{ '-fill' if saved else '' }}" aria-hidden="true"></i>
+
+<span class="{{ 'visually-hidden' if compact else 'ms-1' }}">
+    {{ label }}
+</span>
+
+<span class="visually-hidden"> — {{ b.title }}</span>
+
+{% endset %}
+
+{% if not logged or saved %}
+
+<a class="{{ style }}" href="{{ url_for('wishlist.wishlist' if saved else 'auth.login') }}">
+
+    {{ content }}
+
+</a>
+
+{% else %}
+
+<form method="post" action="{{ url_for('wishlist.change',
+                         goodreads_id=b.goodreads_id) }}">
+
+    <input type="hidden" name="token" value="{{ wishlist_token() }}">
+
+    <button class="{{ style }}" type="submit" name="action" value="save">
+
+        {{ content }}
+
+    </button>
+
+</form>
+
+{% endif %}
+
+{% endmacro %}

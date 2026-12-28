@@ -5,8 +5,7 @@
 {% block extra_css %}
 
 {% for sheet in ['catalogue', 'rating', 'catalogue_detail'] %}
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='css/' ~ sheet ~ '.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ sheet ~ '.css') }}">
 {% endfor %}
 
 {% endblock %}
@@ -14,97 +13,41 @@
 
 <!-- Reusable wishlist button -->
 
-{% macro shelf(b, compact=false) %}
-
-    {% set logged = session.get('user_id') %}
-    {% set saved = logged and b.shelf_status %}
-
-    {% set style = 'btn catalogue-save' if compact
-                   else 'btn btn-wine w-100' %}
-
-    {% set label = 'Log in to save this book' if not logged else
-                   ('In wishlist · ' ~ b.shelf_status
-                   if saved else 'Save to wishlist') %}
-
-    {% set content %}
-
-        <i class="bi bi-bookmark{{ '-fill' if saved else '' }}"
-           aria-hidden="true"></i>
-
-        <span class="{{ 'visually-hidden' if compact else 'ms-1' }}">
-            {{ label }}
-        </span>
-
-        <span class="visually-hidden"> — {{ b.title }}</span>
-
-    {% endset %}
-
-    {% if not logged or saved %}
-
-        <a class="{{ style }}"
-           href="{{ url_for('wishlist.wishlist' if saved else 'auth.login') }}">
-
-            {{ content }}
-
-        </a>
-
-    {% else %}
-
-        <form method="post"
-              action="{{ url_for('wishlist.change',
-                         goodreads_id=b.goodreads_id) }}">
-
-            <input type="hidden" name="token"
-                   value="{{ wishlist_token() }}">
-
-            <button class="{{ style }}"
-                    type="submit"
-                    name="action"
-                    value="save">
-
-                {{ content }}
-
-            </button>
-
-        </form>
-
-    {% endif %}
-
-{% endmacro %}
+{% from "_shelf.html" import shelf with context %}
 
 
 <!-- Reusable rating display -->
 
 {% macro score(label, value, count, empty) %}
 
-    <div>
+<div>
 
-        <dt>{{ label }}</dt>
+    <dt>{{ label }}</dt>
 
-        <dd class="mb-0">
+    <dd class="mb-0">
 
-            {% if count and value is not none %}
+        {% if count and value is not none %}
 
-                <i class="bi bi-star-fill" aria-hidden="true"></i>
+        <i class="bi bi-star-fill" aria-hidden="true"></i>
 
-                <strong>{{ "%.1f"|format(value) }}</strong> / 5
+        <strong>{{ "%.1f"|format(value) }}</strong> / 5
 
-                <small class="d-block">
+        <small class="d-block">
 
-                    {{ "{:,}".format(count) }}
-                    {{ 'rating' if count == 1 else 'ratings' }}
+            {{ "{:,}".format(count) }}
+            {{ 'rating' if count == 1 else 'ratings' }}
 
-                </small>
+        </small>
 
-            {% else %}
+        {% else %}
 
-                <small>{{ empty }}</small>
+        <small>{{ empty }}</small>
 
-            {% endif %}
+        {% endif %}
 
-        </dd>
+    </dd>
 
-    </div>
+</div>
 
 {% endmacro %}
 
@@ -117,12 +60,31 @@
 
     <!-- Back navigation -->
 
-    <a class="book-link"
-       href="{{ url_for('catalogue.browse', page=page, **filters) }}">
+    {% if filters.get('mood') %}
+
+    <a class="book-link" href="{{ url_for(
+           'mood.mood',
+           mood=filters.mood,
+           _anchor='mood-results'
+       ) }}">
+
+        ← Back to {{ filters.mood }} picks
+
+    </a>
+
+    {% else %}
+
+    <a class="book-link" href="{{ url_for(
+           'catalogue.browse',
+           page=page,
+           **filters
+       ) }}">
 
         ← Back to results
 
     </a>
+
+    {% endif %}
 
 
     <!-- Main book layout -->
@@ -133,10 +95,8 @@
 
         <div class="jacket">
 
-            <img class="main-cover"
-                 src="{{ book.image or fallback }}"
-                 alt="Cover of {{ book.title }}"
-                 onerror="this.onerror=null;this.src='{{ fallback }}'">
+            <img class="main-cover" src="{{ book.image or fallback }}" alt="Cover of {{ book.title }}"
+                onerror="this.onerror=null;this.src='{{ fallback }}'">
 
             <div class="book-save">
 
@@ -167,17 +127,17 @@
 
                     {% if book.pages and book.pages > 0 %}
 
-                        {% set mins = book.pages * 2 %}
+                    {% set mins = book.pages * 2 %}
 
-                        <span>· {{ book.pages }} pages</span>
+                    <span>· {{ book.pages }} pages</span>
 
-                        <span title="Estimated at 30 pages per hour">
+                    <span title="Estimated at 30 pages per hour">
 
-                            <i class="bi bi-clock" aria-hidden="true"></i>
+                        <i class="bi bi-clock" aria-hidden="true"></i>
 
-                            About {{ mins // 60 }}h {{ mins % 60 }}m
+                        About {{ mins // 60 }}h {{ mins % 60 }}m
 
-                        </span>
+                    </span>
 
                     {% endif %}
 
@@ -191,17 +151,17 @@
             <dl class="book-scores">
 
                 {{ score(
-                    'BookSense readers',
-                    book.community_average,
-                    book.community_count,
-                    'No ratings yet'
+                'BookSense readers',
+                book.community_average,
+                book.community_count,
+                'No ratings yet'
                 ) }}
 
                 {{ score(
-                    'Imported catalogue',
-                    book.rating,
-                    book.ratings_count,
-                    'Unavailable'
+                'Imported catalogue',
+                book.rating,
+                book.ratings_count,
+                'Unavailable'
                 ) }}
 
             </dl>
@@ -215,13 +175,12 @@
 
                 {% for genre in book.genres %}
 
-                    <a class="preview-genre"
-                       href="{{ url_for('catalogue.browse',
+                <a class="preview-genre" href="{{ url_for('catalogue.browse',
                                   genre=genre) }}">
 
-                        {{ genre }}
+                    {{ genre }}
 
-                    </a>
+                </a>
 
                 {% endfor %}
 
@@ -234,7 +193,7 @@
 
             {% if book.isbn13 %}
 
-                <small>ISBN-13 {{ book.isbn13 }}</small>
+            <small>ISBN-13 {{ book.isbn13 }}</small>
 
             {% endif %}
 
@@ -243,17 +202,14 @@
 
             {% if session.get('user_id') %}
 
-            <form class="personal-rating"
-                  method="post"
-                  action="{{ url_for(
+            <form class="personal-rating" method="post" action="{{ url_for(
                       'catalogue.change_rating',
                       goodreads_id=book.goodreads_id,
                       page=page,
                       **filters
                   ) }}">
 
-                <input type="hidden" name="token"
-                       value="{{ rating_token() }}">
+                <input type="hidden" name="token" value="{{ rating_token() }}">
 
                 <fieldset>
 
@@ -265,15 +221,9 @@
 
                         <label>
 
-                            <input type="radio"
-                                   class="visually-hidden"
-                                   name="rating"
-                                   value="{{ n / 2 }}"
-                                   aria-label="{{ n / 2 }} out of 5"
-                                   required
-                                   {% if book.user_rating == n / 2 %}
-                                   checked
-                                   {% endif %}>
+                            <input type="radio" class="visually-hidden" name="rating" value="{{ n / 2 }}"
+                                aria-label="{{ n / 2 }} out of 5" required {% if book.user_rating==n / 2 %} checked {%
+                                endif %}>
 
                             <span aria-hidden="true">★</span>
 
@@ -291,22 +241,17 @@
 
                 <div class="d-flex flex-wrap align-items-center gap-3">
 
-                    <button class="btn rate-btn"
-                            name="action"
-                            value="save">
+                    <button class="btn rate-btn" name="action" value="save">
 
                         {{ 'Update rating'
-                           if book.user_rating is not none
-                           else 'Save rating' }}
+                        if book.user_rating is not none
+                        else 'Save rating' }}
 
                     </button>
 
                     {% if book.user_rating is not none %}
 
-                    <button class="book-link"
-                            name="action"
-                            value="remove"
-                            formnovalidate>
+                    <button class="book-link" name="action" value="remove" formnovalidate>
 
                         Remove rating
 
@@ -356,18 +301,15 @@
 
                 <div class="position-relative">
 
-                    <a class="catalogue-preview text-decoration-none"
-                       href="{{ url_for(
+                    <a class="catalogue-preview text-decoration-none" href="{{ url_for(
                            'catalogue.book_detail',
                            goodreads_id=item.goodreads_id,
                            page=page,
                            **filters
                        ) }}">
 
-                        <img src="{{ item.image or fallback }}"
-                             alt=""
-                             loading="lazy"
-                             onerror="this.onerror=null;this.src='{{ fallback }}'">
+                        <img src="{{ item.image or fallback }}" alt="" loading="lazy"
+                            onerror="this.onerror=null;this.src='{{ fallback }}'">
 
                         <strong>{{ item.title }}</strong>
 
@@ -381,8 +323,7 @@
 
                         <span class="catalogue-rating">
 
-                            <i class="bi bi-star-fill"
-                               aria-hidden="true"></i>
+                            <i class="bi bi-star-fill" aria-hidden="true"></i>
 
                             {{ "%.1f"|format(item.rating) }}
 
@@ -424,19 +365,19 @@
 
                         {% if item.reason.genres %}
 
-                            <b class="d-block">Shared genres</b>
+                        <b class="d-block">Shared genres</b>
 
-                            {{ item.reason.genres | map('title') | join(', ') }}
+                        {{ item.reason.genres | map('title') | join(', ') }}
 
                         {% endif %}
 
                         {% if item.reason.words %}
 
-                            <b class="d-block">
-                                Words in both descriptions
-                            </b>
+                        <b class="d-block">
+                            Words in both descriptions
+                        </b>
 
-                            {{ item.reason.words | join(', ') }}
+                        {{ item.reason.words | join(', ') }}
 
                         {% endif %}
 
@@ -464,78 +405,78 @@
 {% block scripts %}
 
 <script>
-(() => {
+    (() => {
 
-    function toggle(container, more, less, style, render) {
+        function toggle(container, more, less, style, render) {
 
-        const button = document.createElement('button');
+            const button = document.createElement('button');
 
-        button.type = 'button';
-        button.className = style;
+            button.type = 'button';
+            button.className = style;
 
-        function update(open) {
+            function update(open) {
 
-            render(open);
+                render(open);
 
-            button.textContent = open ? less : more;
+                button.textContent = open ? less : more;
 
-            button.setAttribute(
-                'aria-expanded',
-                String(open)
-            );
+                button.setAttribute(
+                    'aria-expanded',
+                    String(open)
+                );
+            }
+
+            button.onclick = () => {
+                update(button.getAttribute('aria-expanded') !== 'true');
+            };
+
+            update(false);
+
+            container.append(button);
         }
 
-        button.onclick = () => {
-            update(button.getAttribute('aria-expanded') !== 'true');
-        };
 
-        update(false);
+        // Expand additional genres
 
-        container.append(button);
-    }
+        const extra = [
+            ...document.querySelectorAll('.book-genres a')
+        ].slice(5);
 
+        if (extra.length) {
 
-    // Expand additional genres
+            toggle(
+                document.querySelector('.book-genres'),
+                '+' + extra.length,
+                'Show fewer',
+                'preview-genre',
+                open => extra.forEach(link => link.hidden = !open)
+            );
 
-    const extra = [
-        ...document.querySelectorAll('.book-genres a')
-    ].slice(5);
-
-    if (extra.length) {
-
-        toggle(
-            document.querySelector('.book-genres'),
-            '+' + extra.length,
-            'Show fewer',
-            'preview-genre',
-            open => extra.forEach(link => link.hidden = !open)
-        );
-
-    }
+        }
 
 
-    // Expand long descriptions
+        // Expand long descriptions
 
-    const description = document.querySelector('#book-description');
+        const description = document.querySelector('#book-description');
 
-    const full = description.textContent.trim();
+        const full = description.textContent.trim();
 
-    if (full.length > 350) {
+        if (full.length > 350) {
 
-        const preview = full.slice(0, 320)
-            .replace(/\s+\S*$/, '') + '…';
+            const preview = full.slice(0, 320)
+                .replace(/\s+\S*$/, '') + '…';
 
-        toggle(
-            description.parentElement,
-            'Read more ↓',
-            'Read less ↑',
-            'book-link',
-            open => description.textContent = open ? full : preview
-        );
+            toggle(
+                description.parentElement,
+                'Read more ↓',
+                'Read less ↑',
+                'book-link',
+                open => description.textContent = open ? full : preview
+            );
 
-    }
+        }
 
-})();
+    })();
 </script>
 
 {% endblock %}

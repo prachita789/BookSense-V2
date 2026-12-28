@@ -1,5 +1,6 @@
 import json
 import re
+from ml.mood_recommender import MOOD_GENRES
 from secrets import compare_digest, token_urlsafe
 from flask import flash, redirect, url_for
 from MySQLdb import Error
@@ -200,6 +201,14 @@ def browse_filters():
 
     return {key: request.args[key] for key in keys if request.args.get(key)}
 
+def detail_filters():
+
+    mood = request.args.get("mood", "").strip().capitalize()
+
+    if mood in MOOD_GENRES:
+        return {"mood": mood}
+
+    return browse_filters()
 
 @catalogue.get("/catalogue/<int:goodreads_id>")
 def book_detail(goodreads_id):
@@ -267,7 +276,7 @@ def book_detail(goodreads_id):
         book=book,
         similar=similar_books(goodreads_id),
         page=page,
-        filters=browse_filters(),
+        filters=detail_filters(),
     )
 
 
@@ -428,7 +437,7 @@ def change_rating(goodreads_id):
             "catalogue.book_detail",
             goodreads_id=goodreads_id,
             page=request.args.get("page", 1, type=int),
-            **browse_filters(),
+            **detail_filters(),
         ),
         303,
     )

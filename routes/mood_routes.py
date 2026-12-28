@@ -1,6 +1,6 @@
 import json
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, session
 
 from extensions import mysql
 from ml.mood_recommender import MOOD_GENRES, rank_mood_books
@@ -20,25 +20,33 @@ def mood():
 
         with mysql.connection.cursor() as cur:
 
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT
-                    goodreads_id,
-                    title,
-                    authors,
-                    image,
-                    description,
-                    genres,
-                    ratings_count,
-                    goodreads_rating AS rating
+                    b.goodreads_id,
+                    b.title,
+                    b.authors,
+                    b.image,
+                    b.description,
+                    b.genres,
+                    b.ratings_count,
+                    b.goodreads_rating AS rating,
+                    w.status AS shelf_status
 
-                FROM booksense_v2.goodreads_books
+                FROM booksense_v2.goodreads_books b
 
-                WHERE JSON_OVERLAPS(genres, %s)
+                LEFT JOIN booksense_v2.user_books w
+                    ON w.goodreads_id = b.goodreads_id
+                    AND w.user_id = %s
 
-                ORDER BY ratings_count DESC, goodreads_id
+                WHERE JSON_OVERLAPS(b.genres, %s)
+
+                ORDER BY b.ratings_count DESC, b.goodreads_id
 
                 LIMIT 200
-            """, (json.dumps(tags),))
+                """,
+                (session.get("user_id"), json.dumps(tags)),
+            )
 
             books = rank_mood_books(
                 cur.fetchall(),

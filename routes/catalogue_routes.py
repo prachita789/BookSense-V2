@@ -201,6 +201,7 @@ def browse_filters():
 
     return {key: request.args[key] for key in keys if request.args.get(key)}
 
+
 def detail_filters():
 
     mood = request.args.get("mood", "").strip().capitalize()
@@ -208,10 +209,13 @@ def detail_filters():
     if mood in MOOD_GENRES:
         return {"mood": mood}
 
-    if request.args.get("source") == "dashboard":
-        return {"source": "dashboard"}
+    source = request.args.get("source")
+
+    if source in ("dashboard", "wishlist"):
+        return {"source": source}
 
     return browse_filters()
+
 
 @catalogue.get("/catalogue/<int:goodreads_id>")
 def book_detail(goodreads_id):

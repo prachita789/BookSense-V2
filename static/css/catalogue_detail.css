@@ -1,0 +1,728 @@
+/* ========================================
+   BOOK DETAILS
+======================================== */
+
+.book-page {
+    padding-top: 32px;
+    padding-bottom: 80px;
+    color: var(--ink);
+}
+
+.book-link {
+    display: inline-block;
+
+    border: none;
+    background: transparent;
+
+    padding: 0;
+
+    color: var(--wine);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.book-link:hover {
+    color: var(--wine-dark);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+
+/* ========================================
+   MAIN LAYOUT
+======================================== */
+
+.book-layout {
+    display: grid;
+
+    grid-template-columns: minmax(0, 28%) minmax(0, 1fr);
+
+    gap: clamp(36px, 5vw, 80px);
+
+    align-items: start;
+
+    margin-top: 32px;
+}
+
+.jacket,
+.book-copy {
+    min-width: 0;
+}
+
+.main-cover {
+    display: block;
+
+    width: 100%;
+    aspect-ratio: 2 / 3;
+
+    object-fit: cover;
+
+    background: var(--cream);
+
+    border-radius: 6px;
+
+    box-shadow:
+        0 5px 12px rgba(48, 29, 18, 0.10),
+        0 12px 28px rgba(48, 29, 18, 0.08);
+}
+
+.book-save {
+    margin-top: 22px;
+}
+
+.book-save .btn-wine {
+    min-height: 52px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 15px;
+
+    padding: 12px 14px;
+}
+
+.book-save i {
+    font-size: 18px;
+    margin-right: 5px;
+}
+
+
+/* ========================================
+   TITLE AND AUTHOR
+======================================== */
+
+.book-copy h1 {
+    font-family: var(--font-heading);
+
+    font-size: clamp(34px, 3.4vw, 52px);
+    font-weight: 700;
+
+    line-height: 1.23;
+    letter-spacing: -1.5px;
+
+    margin-bottom: 14px;
+
+    overflow-wrap: anywhere;
+}
+
+.book-author {
+    color: var(--wine);
+
+    font-size: 20px;
+    font-weight: 500;
+
+    line-height: 1.6;
+
+    margin-bottom: 18px;
+
+    overflow-wrap: anywhere;
+}
+
+.book-facts {
+    display: flex;
+
+    align-items: center;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    font-size: 15px;
+
+    color: var(--muted);
+}
+
+.book-facts .bi-clock {
+    color: var(--wine);
+
+    margin-left: 10px;
+    margin-right: 5px;
+}
+
+
+/* ========================================
+   RATING COMPARISON
+======================================== */
+
+.book-scores {
+    display: flex;
+
+    gap: 38px;
+
+    margin: 30px 0 26px;
+}
+
+.book-scores > div {
+    min-width: 0;
+}
+
+.book-scores > div + div {
+    border-left: 1px solid var(--line);
+    padding-left: 38px;
+}
+
+.book-scores dt {
+    font-size: 15px;
+    font-weight: 600;
+
+    margin-bottom: 7px;
+}
+
+.book-scores dd {
+    font-size: 18px;
+    color: var(--ink);
+}
+
+.book-scores strong {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.book-scores .bi-star-fill {
+    color: var(--gold);
+
+    font-size: 21px;
+    margin-right: 4px;
+}
+
+.book-scores small {
+    font-size: 14px;
+
+    color: var(--muted);
+
+    margin-top: 4px;
+}
+
+
+/* ========================================
+   GENRES AND ISBN
+======================================== */
+
+.book-genres {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 9px;
+
+    margin-bottom: 15px;
+}
+
+.book-genres .preview-genre {
+    text-decoration: none;
+
+    border: none;
+
+    padding: 7px 15px;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.book-genres .preview-genre[hidden] {
+    display: none;
+}
+
+.book-genres .preview-genre:hover {
+    background: var(--wine);
+    color: white;
+}
+
+.book-copy > small {
+    display: block;
+
+    font-size: 14px;
+    color: var(--muted);
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   PERSONAL RATING
+======================================== */
+
+.personal-rating {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 18px;
+
+    border-top: 1px solid var(--line);
+
+    margin-top: 28px;
+    padding-top: 24px;
+}
+
+.personal-rating fieldset {
+    min-width: 0;
+    padding-right: 72px;
+}
+
+.personal-rating legend {
+    float: none;
+
+    font-family: var(--font-heading);
+
+    font-size: 22px;
+    font-weight: 700;
+
+    margin-bottom: 5px;
+}
+
+.personal-rating .rating-stars {
+    margin-bottom: 0;
+}
+
+.personal-rating .rating-stars small {
+    color: var(--ink);
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.rate-btn {
+    color: var(--wine);
+
+    background: transparent;
+
+    border: 1px solid var(--wine);
+    border-radius: 8px;
+
+    padding: 10px 20px;
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.rate-btn:hover,
+.rate-btn:focus-visible {
+    background: var(--wine);
+    color: white;
+}
+
+.personal-rating .book-link {
+    font-size: 14px;
+
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+
+/* ========================================
+   ABOUT THE BOOK
+======================================== */
+
+.book-about {
+    border-top: 1px solid var(--line);
+
+    margin-top: 28px;
+    padding-top: 26px;
+}
+
+.book-about h2 {
+    font-size: 26px;
+    font-weight: 700;
+
+    margin-bottom: 16px;
+}
+
+.book-about p {
+    max-width: 75ch;
+
+    font-size: 16px;
+    line-height: 1.85;
+
+    color: var(--ink);
+
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+
+    margin-bottom: 14px;
+}
+
+
+/* ========================================
+   SIMILAR BOOKS
+======================================== */
+
+.related {
+    margin-top: 60px;
+    padding-top: 42px;
+
+    border-top: 1px solid var(--line);
+}
+
+.related h2 {
+    font-size: 36px;
+    font-weight: 700;
+
+    letter-spacing: -1px;
+
+    margin-bottom: 12px;
+}
+
+.related > p {
+    font-size: 16px;
+
+    color: var(--muted);
+
+    margin-bottom: 30px;
+}
+
+.related .col {
+    min-width: 0;
+}
+
+
+/* ========================================
+   WHY THIS BOOK
+======================================== */
+
+.related details {
+    overflow-wrap: anywhere;
+}
+
+.related summary {
+    color: var(--wine);
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    list-style: none;
+
+    padding: 7px 0;
+}
+
+.related summary::-webkit-details-marker {
+    display: none;
+}
+
+.related summary::after {
+    content: "›";
+
+    display: inline-block;
+
+    font-size: 20px;
+    line-height: 1;
+
+    margin-left: 6px;
+
+    transition: transform var(--transition);
+}
+
+.related details[open] summary::after {
+    transform: rotate(90deg);
+}
+
+.related summary:hover {
+    color: var(--wine-dark);
+}
+
+.related details > div {
+    background: var(--cream);
+
+    border-radius: 8px;
+
+    padding: 14px;
+
+    margin-top: 6px;
+
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.related details b {
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+
+.related details b:not(:first-child) {
+    margin-top: 10px;
+}
+
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (max-width: 991.98px) {
+
+    .book-layout {
+        grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+        gap: 30px;
+    }
+
+    .book-copy h1 {
+        font-size: 34px;
+    }
+
+    .book-author {
+        font-size: 18px;
+    }
+
+    .book-scores {
+        gap: 20px;
+    }
+
+    .book-scores > div + div {
+        padding-left: 20px;
+    }
+
+    .book-save .btn-wine {
+        font-size: 14px;
+    }
+
+    .related h2 {
+        font-size: 30px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 767.98px) {
+
+    .book-page {
+        padding-top: 22px;
+        padding-bottom: 54px;
+    }
+
+    .book-layout {
+        grid-template-columns: 34% minmax(0, 1fr);
+
+        column-gap: 18px;
+        row-gap: 22px;
+
+        margin-top: 24px;
+    }
+
+    .jacket,
+    .book-copy {
+        display: contents;
+    }
+
+    .main-cover {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .book-copy header {
+        grid-column: 2;
+        grid-row: 1;
+
+        min-width: 0;
+    }
+
+    .book-save,
+    .book-scores,
+    .book-genres,
+    .book-copy > small,
+    .personal-rating,
+    .book-about {
+        grid-column: 1 / -1;
+    }
+
+    .book-save {
+        margin-top: 0;
+    }
+
+    .book-save .btn-wine {
+        font-size: 15px;
+        min-height: 48px;
+    }
+
+    .book-copy h1 {
+        font-size: clamp(22px, 6.5vw, 32px);
+
+        letter-spacing: -0.8px;
+
+        line-height: 1.25;
+
+        margin-bottom: 10px;
+    }
+
+    .book-author {
+        font-size: 15px;
+
+        line-height: 1.5;
+
+        margin-bottom: 12px;
+    }
+
+    .book-facts {
+        font-size: 13px;
+        gap: 5px;
+    }
+
+    .book-facts span:has(.bi-clock) {
+        flex-basis: 100%;
+        margin-top: 4px;
+    }
+
+    .book-facts .bi-clock {
+        margin-left: 0;
+    }
+
+    .book-scores {
+        display: grid;
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+
+        margin: 0;
+    }
+
+    .book-scores > div + div {
+        padding-left: 16px;
+    }
+
+    .book-scores dt {
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .book-scores dd {
+        font-size: 16px;
+    }
+
+    .book-scores strong {
+        font-size: 21px;
+    }
+
+    .book-scores small {
+        font-size: 12px;
+    }
+
+    .book-scores .bi-star-fill {
+        font-size: 18px;
+    }
+
+    .book-genres {
+        gap: 8px;
+        margin-bottom: 0;
+    }
+
+    .book-genres .preview-genre {
+        font-size: 13px;
+        padding: 6px 12px;
+    }
+
+    .book-copy > small {
+        font-size: 13px;
+        margin-top: -10px;
+    }
+
+    .personal-rating {
+        margin-top: 0;
+        padding-top: 20px;
+
+        gap: 12px;
+    }
+
+    .personal-rating legend {
+        font-size: 21px;
+    }
+
+    .personal-rating .rating-stars {
+        width: 12.5rem;
+    }
+
+    .personal-rating .rating-stars label {
+        width: 1.25rem;
+    }
+
+    .personal-rating .rating-stars label:first-child {
+        width: 2.5rem;
+    }
+
+    .personal-rating .rating-stars span {
+        width: 2.5rem;
+        font-size: 2rem;
+    }
+
+    .personal-rating .rating-stars
+    label:nth-child(odd):not(:first-child) span {
+        margin-left: -1.25rem;
+    }
+
+    .rate-btn {
+        font-size: 14px;
+        padding: 9px 18px;
+    }
+
+    .book-about {
+        margin-top: 0;
+        padding-top: 22px;
+    }
+
+    .book-about h2 {
+        font-size: 22px;
+    }
+
+    .book-about p {
+        font-size: 15px;
+        line-height: 1.8;
+    }
+
+    .related {
+        margin-top: 36px;
+        padding-top: 28px;
+    }
+
+    .related h2 {
+        font-size: 27px;
+    }
+
+    .related > p {
+        font-size: 14px;
+        margin-bottom: 24px;
+    }
+
+    .related summary {
+        font-size: 13px;
+    }
+
+    .related details > div {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+}
+
+/* Desktop refinements */
+
+@media (min-width: 992px) {
+
+    .book-layout {
+        grid-template-columns: minmax(0, min(28%, 280px)) minmax(0, 1fr);
+        gap: 64px;
+    }
+
+    .personal-rating {
+        justify-content: flex-start;
+        align-items: flex-end;
+        gap: 18px 36px;
+    }
+
+    .personal-rating .rating-stars {
+        margin-bottom: 0;
+    }
+
+}

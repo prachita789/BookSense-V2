@@ -168,10 +168,7 @@ def browse():
 
     if session.get("user_id") and result["books"]:
 
-        book_ids = [
-            book["goodreads_id"]
-            for book in result["books"]
-        ]
+        book_ids = [book["goodreads_id"] for book in result["books"]]
 
         placeholders = ", ".join(["%s"] * len(book_ids))
 
@@ -184,20 +181,17 @@ def browse():
                 WHERE user_id = %s
                 AND goodreads_id IN ({placeholders})
                 """,
-                [session["user_id"], *book_ids]
+                [session["user_id"], *book_ids],
             )
 
-            saved_ids = {
-                row["goodreads_id"]
-                for row in cur.fetchall()
-            }
+            saved_ids = {row["goodreads_id"] for row in cur.fetchall()}
 
     return render_template(
         "catalogue.html",
         options=filter_options(),
         filters=browse_filters(),
         saved_ids=saved_ids,
-        **result
+        **result,
     )
 
 
@@ -250,11 +244,7 @@ def book_detail(goodreads_id):
 
             WHERE b.goodreads_id = %s
         """,
-            (
-                session.get("user_id"),
-                session.get("user_id"),
-                goodreads_id
-            ),
+            (session.get("user_id"), session.get("user_id"), goodreads_id),
         )
 
         book = cur.fetchone()
@@ -301,16 +291,23 @@ def similar_books(goodreads_id):
 
         cur.execute(
             f"""
-            SELECT
-                goodreads_id,
-                title,
-                authors,
-                image,
-                goodreads_rating AS rating
-            FROM booksense_v2.goodreads_books
-            WHERE goodreads_id IN ({placeholders})
+        SELECT
+        b.goodreads_id,
+        b.title,
+        b.authors,
+        b.image,
+        b.goodreads_rating AS rating,
+        w.status AS shelf_status
+
+        FROM booksense_v2.goodreads_books b
+
+        LEFT JOIN booksense_v2.user_books w
+        ON w.goodreads_id = b.goodreads_id
+        AND w.user_id = %s
+
+        WHERE b.goodreads_id IN ({placeholders})
         """,
-            tuple(ids),
+            (session.get("user_id"), *ids),
         )
 
         by_id = {row["goodreads_id"]: row for row in cur.fetchall()}
@@ -331,6 +328,8 @@ def similar_books(goodreads_id):
         results.append(item)
 
     return results
+
+
 @catalogue.app_template_global()
 def rating_token():
 
@@ -352,11 +351,7 @@ def change_rating(goodreads_id):
     token = request.form.get("token", "")
     expected = session.get("_rating_token", "")
 
-    if (
-        not expected
-        or not token.isascii()
-        or not compare_digest(token, expected)
-    ):
+    if not expected or not token.isascii() or not compare_digest(token, expected):
         abort(403)
 
     if not 0 < goodreads_id < 2**63:
@@ -369,9 +364,7 @@ def change_rating(goodreads_id):
         abort(400)
 
     # Allow ratings from 1 to 5 in half-star increments
-    if action == "save" and not re.fullmatch(
-        r"[1-4](?:\.[05])?|5(?:\.0)?", rating
-    ):
+    if action == "save" and not re.fullmatch(r"[1-4](?:\.[05])?|5(?:\.0)?", rating):
         abort(400)
 
     db = mysql.connection
@@ -381,11 +374,14 @@ def change_rating(goodreads_id):
         with db.cursor() as cur:
 
             # Verify book exists
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT 1
                 FROM booksense_v2.goodreads_books
                 WHERE goodreads_id = %s
-            """, (goodreads_id,))
+            """,
+                (goodreads_id,),
+            )
 
             if cur.fetchone() is None:
                 db.rollback()
@@ -393,27 +389,28 @@ def change_rating(goodreads_id):
 
             if action == "save":
 
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO booksense_v2.user_ratings
                         (user_id, goodreads_id, rating)
                     VALUES (%s, %s, %s)
                     ON DUPLICATE KEY UPDATE rating = %s
-                """, (
-                    user_id,
-                    goodreads_id,
-                    rating,
-                    rating
-                ))
+                """,
+                    (user_id, goodreads_id, rating, rating),
+                )
 
                 message = "Your rating has been saved."
 
             else:
 
-                cur.execute("""
+                cur.execute(
+                    """
                     DELETE FROM booksense_v2.user_ratings
                     WHERE user_id = %s
                     AND goodreads_id = %s
-                """, (user_id, goodreads_id))
+                """,
+                    (user_id, goodreads_id),
+                )
 
                 message = "Your rating has been removed."
 
@@ -424,17 +421,14 @@ def change_rating(goodreads_id):
 
         db.rollback()
 
-        flash(
-            "Could not change your rating. Please try again.",
-            "danger"
-        )
+        flash("Could not change your rating. Please try again.", "danger")
 
     return redirect(
         url_for(
             "catalogue.book_detail",
             goodreads_id=goodreads_id,
             page=request.args.get("page", 1, type=int),
-            **browse_filters()
+            **browse_filters(),
         ),
-        303
+        303,
     )

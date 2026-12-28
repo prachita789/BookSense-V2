@@ -1,143 +1,263 @@
 {% extends "base.html" %}
 
 {% block title %}{{ book.title }} | BookSense{% endblock %}
+
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/rating.css') }}">
+
+{% for sheet in ['catalogue', 'rating', 'catalogue_detail'] %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/' ~ sheet ~ '.css') }}">
+{% endfor %}
+
 {% endblock %}
+
+
+<!-- Reusable wishlist button -->
+
+{% macro shelf(b, compact=false) %}
+
+    {% set logged = session.get('user_id') %}
+    {% set saved = logged and b.shelf_status %}
+
+    {% set style = 'btn catalogue-save' if compact
+                   else 'btn btn-wine w-100' %}
+
+    {% set label = 'Log in to save this book' if not logged else
+                   ('In wishlist · ' ~ b.shelf_status
+                   if saved else 'Save to wishlist') %}
+
+    {% set content %}
+
+        <i class="bi bi-bookmark{{ '-fill' if saved else '' }}"
+           aria-hidden="true"></i>
+
+        <span class="{{ 'visually-hidden' if compact else 'ms-1' }}">
+            {{ label }}
+        </span>
+
+        <span class="visually-hidden"> — {{ b.title }}</span>
+
+    {% endset %}
+
+    {% if not logged or saved %}
+
+        <a class="{{ style }}"
+           href="{{ url_for('wishlist.wishlist' if saved else 'auth.login') }}">
+
+            {{ content }}
+
+        </a>
+
+    {% else %}
+
+        <form method="post"
+              action="{{ url_for('wishlist.change',
+                         goodreads_id=b.goodreads_id) }}">
+
+            <input type="hidden" name="token"
+                   value="{{ wishlist_token() }}">
+
+            <button class="{{ style }}"
+                    type="submit"
+                    name="action"
+                    value="save">
+
+                {{ content }}
+
+            </button>
+
+        </form>
+
+    {% endif %}
+
+{% endmacro %}
+
+
+<!-- Reusable rating display -->
+
+{% macro score(label, value, count, empty) %}
+
+    <div>
+
+        <dt>{{ label }}</dt>
+
+        <dd class="mb-0">
+
+            {% if count and value is not none %}
+
+                <i class="bi bi-star-fill" aria-hidden="true"></i>
+
+                <strong>{{ "%.1f"|format(value) }}</strong> / 5
+
+                <small class="d-block">
+
+                    {{ "{:,}".format(count) }}
+                    {{ 'rating' if count == 1 else 'ratings' }}
+
+                </small>
+
+            {% else %}
+
+                <small>{{ empty }}</small>
+
+            {% endif %}
+
+        </dd>
+
+    </div>
+
+{% endmacro %}
+
 
 {% block content %}
 
 {% set fallback = url_for('static', filename='img/placeholder.svg') %}
 
-<article class="container py-4">
+<article class="container book-page">
 
-    <!-- Back to search results -->
+    <!-- Back navigation -->
 
-    <a href="{{ url_for('catalogue.browse', page=page, **filters) }}">
-        &larr; Back to results
+    <a class="book-link"
+       href="{{ url_for('catalogue.browse', page=page, **filters) }}">
+
+        ← Back to results
+
     </a>
 
-    <div class="row g-4 mt-1">
 
-        <!-- Book cover -->
+    <!-- Main book layout -->
 
-        <div class="col-md-4 text-center">
+    <div class="book-layout">
 
-            <img class="img-fluid rounded shadow-sm" style="max-height: 380px" src="{{ book.image or fallback }}"
-                alt="Cover of {{ book.title }}" onerror="this.onerror=null;this.src='{{ fallback }}'">
+        <!-- Cover and wishlist -->
+
+        <div class="jacket">
+
+            <img class="main-cover"
+                 src="{{ book.image or fallback }}"
+                 alt="Cover of {{ book.title }}"
+                 onerror="this.onerror=null;this.src='{{ fallback }}'">
+
+            <div class="book-save">
+
+                {{ shelf(book) }}
+
+            </div>
 
         </div>
 
+
         <!-- Book information -->
 
-        <div class="col-md-8 text-break">
+        <div class="book-copy">
 
-            <h1 class="fw-bold">
-                {{ book.title }}
-            </h1>
+            <header>
 
-            <p class="lead">
-                {{ book.authors or 'Unknown author' }}
-            </p>
+                <h1>{{ book.title }}</h1>
 
-            <!-- Community rating -->
+                <p class="book-author">
+                    {{ book.authors or 'Unknown author' }}
+                </p>
 
-            <p class="mb-1">
+                <div class="book-facts">
 
-                <strong>BookSense readers</strong>
+                    <span>
+                        {{ book.language or 'Unknown language' }}
+                    </span>
 
-                {% if book.community_count %}
+                    {% if book.pages and book.pages > 0 %}
 
-                &#9733; {{ "%.1f"|format(book.community_average) }} / 5
+                        {% set mins = book.pages * 2 %}
 
-                ({{ "{:,}".format(book.community_count) }}
-                {{ 'rating' if book.community_count == 1 else 'ratings' }})
+                        <span>· {{ book.pages }} pages</span>
 
-                {% else %}
+                        <span title="Estimated at 30 pages per hour">
 
-                No BookSense ratings yet
+                            <i class="bi bi-clock" aria-hidden="true"></i>
 
-                {% endif %}
+                            About {{ mins // 60 }}h {{ mins % 60 }}m
 
-            </p>
+                        </span>
 
-            <!-- Catalogue rating -->
+                    {% endif %}
 
-            <p class="small text-muted mb-3">
+                </div>
 
-                Imported catalogue rating
+            </header>
 
-                {% if book.rating is not none and book.ratings_count %}
 
-                &#9733; {{ "%.1f"|format(book.rating) }} / 5
+            <!-- Rating comparison -->
 
-                ({{ "{:,}".format(book.ratings_count) }} ratings)
+            <dl class="book-scores">
 
-                {% else %}
+                {{ score(
+                    'BookSense readers',
+                    book.community_average,
+                    book.community_count,
+                    'No ratings yet'
+                ) }}
 
-                Unavailable
+                {{ score(
+                    'Imported catalogue',
+                    book.rating,
+                    book.ratings_count,
+                    'Unavailable'
+                ) }}
 
-                {% endif %}
+            </dl>
 
-            </p>
-            <div class="mb-4">
 
-                {% if not session.get('user_id') %}
+            <!-- Genre tags -->
 
-                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-dark">
+            {% if book.genres %}
 
-                    Log in to save this book
+            <div class="book-genres">
 
-                </a>
+                {% for genre in book.genres %}
 
-                {% elif book.shelf_status %}
+                    <a class="preview-genre"
+                       href="{{ url_for('catalogue.browse',
+                                  genre=genre) }}">
 
-                <a href="{{ url_for('wishlist.wishlist') }}" class="btn btn-outline-dark">
+                        {{ genre }}
 
-                    <i class="bi bi-bookmark-check-fill me-2"></i>
+                    </a>
 
-                    In wishlist &middot; {{ book.shelf_status }}
-
-                </a>
-
-                {% else %}
-
-                <form method="post" action="{{ url_for(
-                  'wishlist.change',
-                  goodreads_id=book.goodreads_id
-              ) }}">
-
-                    <input type="hidden" name="token" value="{{ wishlist_token() }}">
-
-                    <button type="submit" name="action" value="save" class="btn text-white px-4 py-2"
-                        style="background:#6b202c; border-radius:4px;">
-
-                        <i class="bi bi-bookmark me-2"></i>
-
-                        Save to wishlist
-
-                    </button>
-
-                </form>
-
-                {% endif %}
+                {% endfor %}
 
             </div>
+
+            {% endif %}
+
+
+            <!-- ISBN -->
+
+            {% if book.isbn13 %}
+
+                <small>ISBN-13 {{ book.isbn13 }}</small>
+
+            {% endif %}
+
+
             <!-- Personal rating -->
 
             {% if session.get('user_id') %}
 
-            <form class="mb-4" method="post" action="{{ url_for('catalogue.change_rating',
-                         goodreads_id=book.goodreads_id,
-                         page=page, **filters) }}">
+            <form class="personal-rating"
+                  method="post"
+                  action="{{ url_for(
+                      'catalogue.change_rating',
+                      goodreads_id=book.goodreads_id,
+                      page=page,
+                      **filters
+                  ) }}">
 
-                <input type="hidden" name="token" value="{{ rating_token() }}">
+                <input type="hidden" name="token"
+                       value="{{ rating_token() }}">
 
                 <fieldset>
 
-                    <legend class="fs-6 fw-semibold mb-1">
-                        Your rating
-                    </legend>
+                    <legend>Your rating</legend>
 
                     <div class="rating-stars">
 
@@ -145,10 +265,17 @@
 
                         <label>
 
-                            <input type="radio" class="visually-hidden" name="rating" value="{{ n / 2 }}" required
-                                aria-label="{{ n / 2 }} out of 5" {% if book.user_rating==n / 2 %}checked{% endif %}>
+                            <input type="radio"
+                                   class="visually-hidden"
+                                   name="rating"
+                                   value="{{ n / 2 }}"
+                                   aria-label="{{ n / 2 }} out of 5"
+                                   required
+                                   {% if book.user_rating == n / 2 %}
+                                   checked
+                                   {% endif %}>
 
-                            <span aria-hidden="true">&#9733;</span>
+                            <span aria-hidden="true">★</span>
 
                             <small aria-hidden="true">
                                 {{ n / 2 }} / 5
@@ -162,128 +289,128 @@
 
                 </fieldset>
 
-                <button class="btn btn-outline-dark" name="action" value="save">
+                <div class="d-flex flex-wrap align-items-center gap-3">
 
-                    {{ 'Update rating' if book.user_rating is not none
-                    else 'Save rating' }}
+                    <button class="btn rate-btn"
+                            name="action"
+                            value="save">
 
-                </button>
+                        {{ 'Update rating'
+                           if book.user_rating is not none
+                           else 'Save rating' }}
 
-                {% if book.user_rating is not none %}
+                    </button>
 
-                <button class="btn btn-link text-danger" name="action" value="remove" formnovalidate>
+                    {% if book.user_rating is not none %}
 
-                    Remove rating
+                    <button class="book-link"
+                            name="action"
+                            value="remove"
+                            formnovalidate>
 
-                </button>
+                        Remove rating
 
-                {% endif %}
+                    </button>
+
+                    {% endif %}
+
+                </div>
 
             </form>
 
             {% endif %}
 
 
-            <!-- Clickable genres -->
-
-            {% for genre in book.genres %}
-
-            <a class="btn btn-sm btn-outline-secondary rounded-pill mb-2"
-                href="{{ url_for('catalogue.browse', genre=genre) }}">
-                {{ genre }}
-            </a>
-
-            {% endfor %}
-
-            <!-- Reading information -->
-
-            <div class="border-top border-bottom py-3 my-3">
-
-                {{ book.language or 'Unknown language' }}
-
-                {% if book.pages and book.pages > 0 %}
-
-                &middot; {{ book.pages }} pages
-
-                {% set minutes = book.pages * 2 %}
-
-                <div>
-                    About {{ minutes // 60 }}h {{ minutes % 60 }}m
-                    at 30 pages per hour
-                </div>
-
-                {% endif %}
-
-                {% if book.isbn13 %}
-
-                <small class="text-secondary">
-                    ISBN-13 {{ book.isbn13 }}
-                </small>
-
-                {% endif %}
-
-            </div>
-
             <!-- Description -->
 
-            <h2 class="h4">About the book</h2>
+            <section class="book-about">
 
-            <p style="white-space: pre-line">{{ book.description or 'No description available.' }}</p>
+                <h2>About the book</h2>
+
+                <p id="book-description">{{ book.description or 'No description available.' }}</p>
+
+            </section>
 
         </div>
 
     </div>
+
+
     <!-- Similar books -->
 
     {% if similar %}
 
-    <section class="mt-5 pt-4 border-top" aria-labelledby="similar-heading">
+    <section class="related" aria-labelledby="similar-heading">
 
-        <h2 class="h4 fw-bold" id="similar-heading">
+        <h2 id="similar-heading">
             Similar books
         </h2>
 
-        <p class="text-secondary">
-            Based on the description and genres of {{ book.title }}
-        </p>
+        <p>Based on shared genres and descriptions</p>
 
-        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 g-md-4">
 
             {% for item in similar %}
 
             <div class="col">
 
-                <a class="d-block text-decoration-none text-body" href="{{ url_for('catalogue.book_detail',
-                                    goodreads_id=item.goodreads_id,
-                                    page=page, **filters) }}">
+                <div class="position-relative">
 
-                    <img class="w-100 object-fit-contain mb-2" height="220" loading="lazy" alt=""
-                        src="{{ item.image or fallback }}" onerror="this.onerror=null;this.src='{{ fallback }}'">
+                    <a class="catalogue-preview text-decoration-none"
+                       href="{{ url_for(
+                           'catalogue.book_detail',
+                           goodreads_id=item.goodreads_id,
+                           page=page,
+                           **filters
+                       ) }}">
 
-                    <strong class="d-block text-break">
-                        {{ item.title }}
-                    </strong>
+                        <img src="{{ item.image or fallback }}"
+                             alt=""
+                             loading="lazy"
+                             onerror="this.onerror=null;this.src='{{ fallback }}'">
 
-                    <span class="d-block small text-secondary">
-                        {{ item.authors or 'Unknown author' }}
-                    </span>
+                        <strong>{{ item.title }}</strong>
 
-                    {% if item.rating is not none %}
+                        <span class="d-block text-secondary text-truncate">
 
-                    <span class="small">
-                        &#9733; {{ "%.1f"|format(item.rating) }}
-                    </span>
+                            {{ item.authors or 'Unknown author' }}
 
-                    {% endif %}
+                        </span>
 
-                </a>
+                        {% if item.rating is not none %}
+
+                        <span class="catalogue-rating">
+
+                            <i class="bi bi-star-fill"
+                               aria-hidden="true"></i>
+
+                            {{ "%.1f"|format(item.rating) }}
+
+                        </span>
+
+                        {% endif %}
+
+                    </a>
+
+
+                    <!-- Wishlist bookmark -->
+
+                    <div class="position-absolute top-0 end-0 me-2">
+
+                        {{ shelf(item, true) }}
+
+                    </div>
+
+                </div>
+
+
                 <!-- Recommendation explanation -->
 
                 {% if item.reason.genres or item.reason.words %}
 
-                <details class="small mt-2">
+                <details class="mt-2 small">
 
-                    <summary class="fw-semibold text-primary">
+                    <summary>
 
                         Why this book?
 
@@ -293,33 +420,27 @@
 
                     </summary>
 
-                    {% if item.reason.genres %}
+                    <div>
 
-                    <p class="mt-2 mb-1">
+                        {% if item.reason.genres %}
 
-                        <strong class="d-block">
-                            Shared genres
-                        </strong>
+                            <b class="d-block">Shared genres</b>
 
-                        {{ item.reason.genres | map('title') | join(', ') }}
+                            {{ item.reason.genres | map('title') | join(', ') }}
 
-                    </p>
+                        {% endif %}
 
-                    {% endif %}
+                        {% if item.reason.words %}
 
-                    {% if item.reason.words %}
+                            <b class="d-block">
+                                Words in both descriptions
+                            </b>
 
-                    <p class="mt-2 mb-1">
+                            {{ item.reason.words | join(', ') }}
 
-                        <strong class="d-block">
-                            Words in both descriptions
-                        </strong>
+                        {% endif %}
 
-                        {{ item.reason.words | join(', ') }}
-
-                    </p>
-
-                    {% endif %}
+                    </div>
 
                 </details>
 
@@ -336,5 +457,85 @@
     {% endif %}
 
 </article>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+(() => {
+
+    function toggle(container, more, less, style, render) {
+
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.className = style;
+
+        function update(open) {
+
+            render(open);
+
+            button.textContent = open ? less : more;
+
+            button.setAttribute(
+                'aria-expanded',
+                String(open)
+            );
+        }
+
+        button.onclick = () => {
+            update(button.getAttribute('aria-expanded') !== 'true');
+        };
+
+        update(false);
+
+        container.append(button);
+    }
+
+
+    // Expand additional genres
+
+    const extra = [
+        ...document.querySelectorAll('.book-genres a')
+    ].slice(5);
+
+    if (extra.length) {
+
+        toggle(
+            document.querySelector('.book-genres'),
+            '+' + extra.length,
+            'Show fewer',
+            'preview-genre',
+            open => extra.forEach(link => link.hidden = !open)
+        );
+
+    }
+
+
+    // Expand long descriptions
+
+    const description = document.querySelector('#book-description');
+
+    const full = description.textContent.trim();
+
+    if (full.length > 350) {
+
+        const preview = full.slice(0, 320)
+            .replace(/\s+\S*$/, '') + '…';
+
+        toggle(
+            description.parentElement,
+            'Read more ↓',
+            'Read less ↑',
+            'book-link',
+            open => description.textContent = open ? full : preview
+        );
+
+    }
+
+})();
+</script>
 
 {% endblock %}

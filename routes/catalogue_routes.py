@@ -163,8 +163,41 @@ def browse():
     if isinstance(result, tuple):
         abort(400, description=result[0]["error"])
 
+    # Retrieve saved books for the current page
+    saved_ids = set()
+
+    if session.get("user_id") and result["books"]:
+
+        book_ids = [
+            book["goodreads_id"]
+            for book in result["books"]
+        ]
+
+        placeholders = ", ".join(["%s"] * len(book_ids))
+
+        with mysql.connection.cursor() as cur:
+
+            cur.execute(
+                f"""
+                SELECT goodreads_id
+                FROM booksense_v2.user_books
+                WHERE user_id = %s
+                AND goodreads_id IN ({placeholders})
+                """,
+                [session["user_id"], *book_ids]
+            )
+
+            saved_ids = {
+                row["goodreads_id"]
+                for row in cur.fetchall()
+            }
+
     return render_template(
-        "catalogue.html", options=filter_options(), filters=browse_filters(), **result
+        "catalogue.html",
+        options=filter_options(),
+        filters=browse_filters(),
+        saved_ids=saved_ids,
+        **result
     )
 
 

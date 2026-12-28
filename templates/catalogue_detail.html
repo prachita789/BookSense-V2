@@ -60,7 +60,15 @@
 
     <!-- Back navigation -->
 
-    {% if filters.get('mood') %}
+    {% if filters.get('source') == 'dashboard' %}
+
+    <a class="book-link" href="{{ url_for('recommendations.dashboard') }}">
+
+        ← Back to Dashboard
+
+    </a>
+
+    {% elif filters.get('mood') %}
 
     <a class="book-link" href="{{ url_for(
            'mood.mood',

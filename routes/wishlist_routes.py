@@ -1,24 +1,24 @@
 from secrets import compare_digest, token_urlsafe
 
 from flask import (
-    Blueprint, abort, current_app, flash,
-    redirect, render_template, request,
-    session, url_for
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
 )
 from MySQLdb import Error
 
 from extensions import mysql
 from utils.author_utils import format_authors
 
-
 wishlist_bp = Blueprint("wishlist", __name__)
 
-STATUSES = (
-    "Want to Read",
-    "Currently Reading",
-    "Read",
-    "Abandoned"
-)
+STATUSES = ("Want to Read", "Currently Reading", "Read", "Abandoned")
 
 
 @wishlist_bp.app_template_global()
@@ -43,10 +43,7 @@ def protect_wishlist():
         if (
             not token
             or not token.isascii()
-            or not compare_digest(
-                token,
-                session.get("_wishlist_token", "")
-            )
+            or not compare_digest(token, session.get("_wishlist_token", ""))
         ):
             abort(403)
 
@@ -56,7 +53,8 @@ def wishlist():
 
     with mysql.connection.cursor() as cur:
 
-        cur.execute("""
+        cur.execute(
+            """
             SELECT
                 b.goodreads_id,
                 b.title,
@@ -70,20 +68,16 @@ def wishlist():
                 ON b.goodreads_id = w.goodreads_id
             WHERE w.user_id = %s
             ORDER BY w.added_at DESC, w.id DESC
-        """, (session["user_id"],))
+        """,
+            (session["user_id"],),
+        )
 
         books = cur.fetchall()
 
     for book in books:
-        book["authors"] = format_authors(
-            book["authors"]
-        )
+        book["authors"] = format_authors(book["authors"])
 
-    return render_template(
-        "wishlist.html",
-        books=books,
-        statuses=STATUSES
-    )
+    return render_template("wishlist.html", books=books, statuses=STATUSES)
 
 
 @wishlist_bp.post("/wishlist/<int:goodreads_id>")
@@ -110,13 +104,16 @@ def change(goodreads_id):
 
             if action == "save":
 
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO booksense_v2.user_books
                         (user_id, goodreads_id)
                     SELECT %s, goodreads_id
                     FROM booksense_v2.goodreads_books
                     WHERE goodreads_id = %s
-                """, key)
+                """,
+                    key,
+                )
 
                 if not cur.rowcount:
                     db.rollback()
@@ -126,21 +123,21 @@ def change(goodreads_id):
 
             elif action == "remove":
 
-                cur.execute("""
+                cur.execute(
+                    """
                     DELETE FROM booksense_v2.user_books
                     WHERE user_id = %s
                       AND goodreads_id = %s
-                """, key)
-
-                message = (
-                    "Book removed."
-                    if cur.rowcount
-                    else "Already removed."
+                """,
+                    key,
                 )
+
+                message = "Book removed." if cur.rowcount else "Already removed."
 
             else:
 
-                cur.execute("""
+                cur.execute(
+                    """
                     UPDATE booksense_v2.user_books
                     SET
                         started_at = CASE
@@ -161,19 +158,11 @@ def change(goodreads_id):
 
                     WHERE user_id = %s
                       AND goodreads_id = %s
-                """, (
-                    status,
-                    status,
-                    status,
-                    status,
-                    *key
-                ))
-
-                message = (
-                    "Status updated."
-                    if cur.rowcount
-                    else "No change."
+                """,
+                    (status, status, status, status, *key),
                 )
+
+                message = "Status updated." if cur.rowcount else "No change."
 
         db.commit()
         flash(message, "success")
@@ -188,22 +177,20 @@ def change(goodreads_id):
 
         else:
 
-            current_app.logger.error(
-                "Wishlist database error %s",
-                exc.args[0]
-            )
+            current_app.logger.error("Wishlist database error %s", exc.args[0])
 
-            flash(
-                "Could not save this change. Please try again.",
-                "danger"
-            )
+            flash("Could not save this change. Please try again.", "danger")
 
             return redirect(
-                url_for(
-                    "catalogue.book_detail",
-                    goodreads_id=goodreads_id
-                ),
-                303
+                url_for("catalogue.book_detail", goodreads_id=goodreads_id), 303
             )
+
+    # Return to Dashboard after marking a book as read
+    if (
+        action == "update"
+        and status == "Read"
+        and request.form.get("source") == "dashboard"
+    ):
+        return redirect(url_for("recommendations.dashboard"), 303)
 
     return redirect(url_for("wishlist.wishlist"), 303)

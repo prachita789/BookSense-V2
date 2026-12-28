@@ -9,7 +9,8 @@ recommendations = Blueprint("recommendations", __name__)
 
 def get_popular_books(cur, user_id):
 
-    cur.execute("""
+    cur.execute(
+        """
         SELECT
             b.goodreads_id,
             b.title,
@@ -41,7 +42,9 @@ def get_popular_books(cur, user_id):
 
         ORDER BY b.ratings_count DESC, b.goodreads_id
         LIMIT 8
-    """, (user_id, user_id, user_id))
+    """,
+        (user_id, user_id, user_id),
+    )
 
     return cur.fetchall()
 
@@ -57,16 +60,47 @@ def dashboard():
     with mysql.connection.cursor() as cur:
 
         # Reading statistics
-        cur.execute("""
+        cur.execute(
+            """
             SELECT
                 (SELECT COUNT(*) FROM booksense_v2.user_ratings
                  WHERE user_id = %s) AS ratings_count,
 
                 (SELECT COUNT(*) FROM booksense_v2.user_books
                  WHERE user_id = %s) AS wishlist_count
-        """, (user_id, user_id))
+        """,
+            (user_id, user_id),
+        )
 
         stats = cur.fetchone()
+
+        # Currently reading books
+        cur.execute(
+            """
+            SELECT
+                b.goodreads_id,
+                b.title,
+                b.authors,
+                b.image,
+                w.started_at
+
+            FROM booksense_v2.user_books w
+
+            JOIN booksense_v2.goodreads_books b
+                ON b.goodreads_id = w.goodreads_id
+
+            WHERE w.user_id = %s
+              AND w.status = 'Currently Reading'
+
+            ORDER BY w.started_at DESC, w.id DESC
+        """,
+            (user_id,),
+        )
+
+        reading = cur.fetchall()
+
+        for book in reading:
+            book["authors"] = format_authors(book["authors"])
 
         # Personalized recommendations
         books = get_personalized_books(cur, user_id)
@@ -82,6 +116,7 @@ def dashboard():
 
     return render_template(
         "dashboard.html",
+        reading=reading,
         recommended_books=books,
         personalized=personalized,
         **stats

@@ -1,118 +1,256 @@
-{% extends 'base.html' %}
-
-{% block title %}
-Dashboard - BookSense
-{% endblock %}
-
+{% extends "base.html" %}
+{% from "_shelf.html" import shelf with context %}
+{% block title %}Dashboard | BookSense{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/browse.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/catalogue.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
 {% endblock %}
-
 {% block content %}
-
-<div class="container py-5">
-
-    <!-- HEADER -->
-    <div class="mb-5">
-
-        <h1 class="fw-bold">
-            Welcome back,
-            {{ session['user_name'] }}
-        </h1>
-
-        <p class="text-muted">
-            Your reading activity and suggestions for what to read next.
-        </p>
-
-    </div>
-
-    <!-- STATS -->
-    <div class="row g-4 mb-5">
-
-        <div class="col-md-6">
-            <div class="book-card text-center p-4">
-                <h2 class="fw-bold">{{ ratings_count }}</h2>
-                <p class="text-muted mb-0">Ratings Given</p>
-            </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="book-card text-center p-4">
-                <h2 class="fw-bold">{{ wishlist_count }}</h2>
-                <p class="text-muted mb-0">Wishlist Books</p>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- RECOMMENDATIONS -->
-
-    <h3 class="fw-bold mb-4">
-        {{ 'Recommended for You' if personalized else 'Popular Picks' }}
-    </h3>
-
     {% set fallback = url_for('static', filename='img/placeholder.svg') %}
+    <div class="container reader-dashboard">
+        <!-- Welcome section -->
+        <header class="reader-header">
+            <h1>
+                Welcome back,
+                <em>{{ session.get("user_name") or 'Reader' }}</em>
+            </h1>
+            <!-- Reading statistics -->
+            <div class="reader-stats">
+                <span>
+                    <i class="bi bi-star" aria-hidden="true"></i>
+                    <b>{{ ratings_count }}</b>
+                    {{ 'rating' if ratings_count == 1 else 'ratings' }}
+                </span>
+                <a href="{{ url_for('wishlist.wishlist') }}">
+                    <i class="bi bi-bookmark" aria-hidden="true"></i>
+                    <b>{{ wishlist_count }}</b> in wishlist →
+                </a>
+            </div>
+        </header>
+        <!-- Currently reading -->
 
-    <div class="row g-4">
+{% if reading %}
 
-        {% for book in recommended_books %}
+<section class="reading-now"
+         aria-labelledby="reading-title">
 
-        <div class="col-6 col-md-4 col-lg-3">
+    <!-- Section heading -->
 
-            <a class="text-decoration-none" href="{{ url_for('catalogue.book_detail',
-                        goodreads_id=book.goodreads_id) }}">
+    <div class="reader-heading">
 
-                <div class="book-card">
+        <h2 id="reading-title">
+            Currently reading
+        </h2>
 
-                    <div class="book-img-wrap">
 
-                        <img class="book-cover" src="{{ book.image or fallback }}" alt="" loading="lazy"
-                            data-fallback="{{ fallback }}" onerror="this.onerror=null;this.src=this.dataset.fallback">
+        <!-- Carousel controls -->
 
-                    </div>
+        {% if reading|length > 1 %}
 
-                    <div class="book-content">
+        <div class="d-flex gap-2">
 
-                        <div class="book-title">
-                            {{ book.title }}
-                        </div>
+            {% for direction, label in [
+                ('prev', 'Previous'),
+                ('next', 'Next')
+            ] %}
 
-                        <div class="book-author">
-                            {{ book.authors }}
-                        </div>
+            <button type="button"
+                    class="reading-arrow"
+                    data-bs-target="#readingShelf"
+                    data-bs-slide="{{ direction }}"
+                    aria-label="{{ label }} book">
 
-                        {% if book.genre %}
-                        <span class="genre-pill">
-                            {{ book.genre }}
-                        </span>
-                        {% endif %}
+                <i class="bi bi-arrow-{{ 'left' if direction == 'prev' else 'right' }}"
+                   aria-hidden="true"></i>
 
-                        <div class="rating-pill">
-                            {% if book.rating is not none %}
-                            &#9733; {{ "%.1f"|format(book.rating) }}
-                            {% else %}
-                            Not yet rated
+            </button>
+
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Reading carousel -->
+
+    <div id="readingShelf"
+         class="carousel slide"
+         data-bs-interval="false">
+
+        <div class="carousel-inner" aria-live="polite">
+
+            {% for book in reading %}
+
+            <div class="carousel-item{{ ' active' if loop.first else '' }}">
+
+                <div class="reading-card">
+
+                    <!-- Book information -->
+
+                    <a class="reading-book"
+                       href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id, source='dashboard') }}">
+
+                        <img src="{{ book.image or fallback }}"
+                             alt=""
+                             data-fallback="{{ fallback }}"
+                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+
+                        <div>
+
+                            <!-- Reading status -->
+
+                            <span class="reading-badge">
+                                Currently reading
+                            </span>
+
+                            <!-- Book title -->
+
+                            <h3>{{ book.title }}</h3>
+
+                            <!-- Author -->
+
+                            <span>
+                                {{ book.authors or 'Unknown author' }}
+                            </span>
+
+                            <!-- Reading start date -->
+
+                            {% if book.started_at %}
+
+                            <small class="d-block mt-2">
+
+                                <i class="bi bi-calendar3 me-1"
+                                   aria-hidden="true"></i>
+
+                                Started {{ book.started_at.strftime('%d %b %Y') }}
+
+                            </small>
+
                             {% endif %}
+
                         </div>
 
-                    </div>
+                    </a>
+
+
+                    <!-- Mark as read -->
+
+                    <form method="post"
+                          action="{{ url_for('wishlist.change', goodreads_id=book.goodreads_id) }}">
+
+                        <input type="hidden"
+                               name="token"
+                               value="{{ wishlist_token() }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="update">
+
+                        <input type="hidden"
+                               name="status"
+                               value="Read">
+
+                        <input type="hidden"
+                               name="source"
+                               value="dashboard">
+
+                        <button type="submit"
+                                class="btn btn-wine w-100">
+
+                            <i class="bi bi-check-lg me-1"
+                               aria-hidden="true"></i>
+
+                            Mark as read
+
+                            <span class="visually-hidden">
+                                — {{ book.title }}
+                            </span>
+
+                        </button>
+
+                    </form>
 
                 </div>
 
-            </a>
+            </div>
+
+            {% endfor %}
 
         </div>
 
-        {% else %}
-
-        <p class="text-muted">
-            No more books to show right now.
-        </p>
-
-        {% endfor %}
-
     </div>
 
-</div>
+</section>
 
+{% endif %}
+        <!-- Recommendations -->
+        <section aria-labelledby="picks-title">
+            <div class="reader-heading">
+                <h2 id="picks-title">
+                    {{ 'Recommended for you'
+                        if personalized
+                        else 'Popular picks' }}
+                </h2>
+                <a href="{{ url_for('mood.mood') }}">Explore by mood →</a>
+            </div>
+            {% if recommended_books %}
+                <p class="reader-note">
+                    {% if personalized %}
+                        Based on your reading preferences and ratings.
+                    {% else %}
+                        Rate books you’ve read to help personalize your picks.
+                    {% endif %}
+                </p>
+                <!-- Recommended books grid -->
+                <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
+                    {% for book in recommended_books %}
+                        <div class="col">
+                            <div class="position-relative">
+                                <a class="catalogue-preview text-decoration-none"
+                                   href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id, source='dashboard') }}">
+                                    <!-- Cover -->
+                                    <img src="{{ book.image or fallback }}"
+                                         alt=""
+                                         loading="{{ 'eager' if loop.index <= 4 else 'lazy' }}"
+                                         data-fallback="{{ fallback }}"
+                                         onerror="this.onerror=null;this.src=this.dataset.fallback">
+                                    <!-- Title -->
+                                    <strong>{{ book.title }}</strong>
+                                    <!-- Author -->
+                                    <span class="d-block text-secondary text-truncate">
+                                        {{ book.authors or 'Unknown author' }}
+                                    </span>
+                                    <!-- Rating and genre -->
+                                    <span class="catalogue-rating flex-wrap">
+                                        {% if book.rating is not none %}
+                                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                            {{ "%.1f"|format(book.rating) }}
+                                        {% else %}
+                                            Unrated
+                                        {% endif %}
+                                        {% if book.genre %}
+                                            <span class="reader-genre">{{ book.genre }}</span>
+                                        {% endif %}
+                                    </span>
+                                </a>
+                                <!-- Wishlist bookmark -->
+                                <div class="position-absolute top-0 end-0 me-2">
+                                    {{ shelf(dict(book, shelf_status=none), true) }}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <!-- Empty state -->
+                <p class="reader-note">There are no new picks right now.</p>
+                <a class="btn btn-wine" href="{{ url_for('catalogue.browse') }}">Browse books</a>
+            {% endif %}
+        </section>
+    </div>
 {% endblock %}

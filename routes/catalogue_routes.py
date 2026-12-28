@@ -208,6 +208,9 @@ def detail_filters():
     if mood in MOOD_GENRES:
         return {"mood": mood}
 
+    if request.args.get("source") == "dashboard":
+        return {"source": "dashboard"}
+
     return browse_filters()
 
 @catalogue.get("/catalogue/<int:goodreads_id>")

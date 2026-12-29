@@ -30,164 +30,161 @@
             </div>
         </header>
         <!-- Currently reading -->
-
-{% if reading %}
-
-<section class="reading-now"
-         aria-labelledby="reading-title">
-
-    <!-- Section heading -->
-
-    <div class="reader-heading">
-
-        <h2 id="reading-title">
-            Currently reading
-        </h2>
-
-
-        <!-- Carousel controls -->
-
-        {% if reading|length > 1 %}
-
-        <div class="d-flex gap-2">
-
-            {% for direction, label in [
-                ('prev', 'Previous'),
-                ('next', 'Next')
-            ] %}
-
-            <button type="button"
-                    class="reading-arrow"
-                    data-bs-target="#readingShelf"
-                    data-bs-slide="{{ direction }}"
-                    aria-label="{{ label }} book">
-
-                <i class="bi bi-arrow-{{ 'left' if direction == 'prev' else 'right' }}"
-                   aria-hidden="true"></i>
-
-            </button>
-
-            {% endfor %}
-
-        </div>
-
-        {% endif %}
-
-    </div>
-
-
-    <!-- Reading carousel -->
-
-    <div id="readingShelf"
-         class="carousel slide"
-         data-bs-interval="false">
-
-        <div class="carousel-inner" aria-live="polite">
-
-            {% for book in reading %}
-
-            <div class="carousel-item{{ ' active' if loop.first else '' }}">
-
-                <div class="reading-card">
-
-                    <!-- Book information -->
-
-                    <a class="reading-book"
-                       href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id, source='dashboard') }}">
-
-                        <img src="{{ book.image or fallback }}"
-                             alt=""
-                             data-fallback="{{ fallback }}"
-                             onerror="this.onerror=null;this.src=this.dataset.fallback">
-
-                        <div>
-
-                            <!-- Reading status -->
-
-                            <span class="reading-badge">
-                                Currently reading
-                            </span>
-
-                            <!-- Book title -->
-
-                            <h3>{{ book.title }}</h3>
-
-                            <!-- Author -->
-
-                            <span>
-                                {{ book.authors or 'Unknown author' }}
-                            </span>
-
-                            <!-- Reading start date -->
-
-                            {% if book.started_at %}
-
-                            <small class="d-block mt-2">
-
-                                <i class="bi bi-calendar3 me-1"
-                                   aria-hidden="true"></i>
-
-                                Started {{ book.started_at.strftime('%d %b %Y') }}
-
-                            </small>
-
-                            {% endif %}
-
+        {% if reading %}
+            <section class="reading-now" aria-labelledby="reading-title">
+                <!-- Section heading -->
+                <div class="reader-heading">
+                    <h2 id="reading-title">Currently reading</h2>
+                    <!-- Carousel controls -->
+                    {% if reading|length > 1 %}
+                        <div class="d-flex gap-2">
+                            {% for direction, label in [
+                                ('prev', 'Previous'),
+                                ('next', 'Next')
+                            ] %}
+                                <button type="button"
+                                        class="reading-arrow"
+                                        data-bs-target="#readingShelf"
+                                        data-bs-slide="{{ direction }}"
+                                        aria-label="{{ label }} book">
+                                    <i class="bi bi-arrow-{{ 'left' if direction == 'prev' else 'right' }}"
+                                       aria-hidden="true"></i>
+                                </button>
+                            {% endfor %}
                         </div>
-
-                    </a>
-
-
-                    <!-- Mark as read -->
-
-                    <form method="post"
-                          action="{{ url_for('wishlist.change', goodreads_id=book.goodreads_id) }}">
-
-                        <input type="hidden"
-                               name="token"
-                               value="{{ wishlist_token() }}">
-
-                        <input type="hidden"
-                               name="action"
-                               value="update">
-
-                        <input type="hidden"
-                               name="status"
-                               value="Read">
-
-                        <input type="hidden"
-                               name="source"
-                               value="dashboard">
-
-                        <button type="submit"
-                                class="btn btn-wine w-100">
-
-                            <i class="bi bi-check-lg me-1"
-                               aria-hidden="true"></i>
-
-                            Mark as read
-
-                            <span class="visually-hidden">
-                                — {{ book.title }}
-                            </span>
-
-                        </button>
-
-                    </form>
-
+                    {% endif %}
                 </div>
-
-            </div>
-
-            {% endfor %}
-
-        </div>
-
-    </div>
-
-</section>
-
-{% endif %}
+                <!-- Reading carousel -->
+                <div id="readingShelf" class="carousel slide" data-bs-interval="false">
+                    <div class="carousel-inner" aria-live="polite">
+                        {% for book in reading %}
+                            <div class="carousel-item{{ ' active' if loop.first else '' }}">
+                                <div class="reading-card">
+                                    <!-- Book information -->
+                                    <a class="reading-book"
+                                       href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id, source='dashboard') }}">
+                                        <img src="{{ book.image or fallback }}"
+                                             alt=""
+                                             data-fallback="{{ fallback }}"
+                                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+                                        <div>
+                                            <!-- Reading status -->
+                                            <span class="reading-badge">Currently reading</span>
+                                            <!-- Book title -->
+                                            <h3>{{ book.title }}</h3>
+                                            <!-- Author -->
+                                            <span>{{ book.authors or 'Unknown author' }}</span>
+                                            <!-- Reading start date -->
+                                            {% if book.started_at %}
+                                                <small class="d-block mt-2">
+                                                    <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
+                                                    Started {{ book.started_at.strftime("%d %b %Y") }}
+                                                </small>
+                                            {% endif %}
+                                        </div>
+                                    </a>
+                                    <!-- Mark as read -->
+                                    <form method="post"
+                                          action="{{ url_for('wishlist.change', goodreads_id=book.goodreads_id) }}">
+                                        <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                                        <input type="hidden" name="action" value="update">
+                                        <input type="hidden" name="status" value="Read">
+                                        <input type="hidden" name="source" value="dashboard">
+                                        <button type="submit" class="btn btn-wine w-100">
+                                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+                                            Mark as read
+                                            <span class="visually-hidden">— {{ book.title }}</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+        <!-- =====================================
+     ANNUAL READING GOAL
+====================================== -->
+        <section id="goal" aria-labelledby="goal-title">
+            <h2 id="goal-title">My {{ goal_year }} reading goal</h2>
+            {% if target_books %}
+                <!-- Reading progress -->
+                <div class="d-flex align-items-center gap-3">
+                    <span>
+                        {% if finished > target_books %}
+                            <strong>{{ finished }} books completed</strong>
+                            · {{ finished - target_books }} above goal
+                        {% else %}
+                            <strong>{{ finished }} of {{ target_books }}</strong>
+                            {{ 'book' if target_books == 1 else 'books' }}
+                            completed
+                        {% endif %}
+                    </span>
+                    <strong class="ms-auto goal-percent">
+                        {% if finished and not percent %}
+                            &lt;1%
+                        {% else %}
+                            {{ percent }}%
+                        {% endif %}
+                    </strong>
+                </div>
+                <!-- Progress bar -->
+                <progress max="{{ target_books }}"
+                          value="{{ [finished, target_books]|min }}"
+                          aria-labelledby="goal-title">
+                </progress>
+                <!-- Remaining books -->
+                {% if remaining %}
+                    <span class="text-secondary">
+                        {{ remaining }}
+                        {{ 'book' if remaining == 1 else 'books' }}
+                        to go
+                    </span>
+                {% else %}
+                    <strong class="goal-percent">
+                        <i class="bi bi-trophy-fill me-1" aria-hidden="true"></i>
+                        Goal reached!
+                    </strong>
+                {% endif %}
+            {% else %}
+                <p class="mb-0">
+                    You've finished {{ finished }}
+                    {{ 'book' if finished == 1 else 'books' }}
+                    this year.
+                </p>
+            {% endif %}
+            <!-- Goal editor -->
+            <details>
+                <summary>
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                    {{ 'Edit goal' if target_books else 'Set a goal' }}
+                </summary>
+                <form class="mt-3"
+                      method="post"
+                      action="{{ url_for('recommendations.save_goal') }}">
+                    <input type="hidden" name="token" value="{{ session['_goal_token'] }}">
+                    <input type="hidden" name="goal_year" value="{{ goal_year }}">
+                    <label class="form-label" for="goal-books">
+                        How many books would you like to finish
+                        in {{ goal_year }}?
+                    </label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input class="form-control"
+                               style="max-width:9rem"
+                               type="number"
+                               id="goal-books"
+                               name="target_books"
+                               min="1"
+                               max="65535"
+                               step="1"
+                               required
+                               value="{{ target_books or '' }}">
+                        <button class="btn btn-wine" type="submit">Save goal</button>
+                    </div>
+                </form>
+            </details>
+        </section>
         <!-- Recommendations -->
         <section aria-labelledby="picks-title">
             <div class="reader-heading">

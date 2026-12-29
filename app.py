@@ -17,6 +17,7 @@ from routes.wishlist_routes import wishlist_bp
 from routes.onboarding_routes import onboarding_bp
 from routes.catalogue_routes import catalogue
 from routes.profile_routes import profile_bp
+from routes.account_settings_routes import account_bp
 
 
 # Application directory
@@ -72,6 +73,7 @@ app.register_blueprint(wishlist_bp)
 app.register_blueprint(onboarding_bp)
 app.register_blueprint(catalogue)
 app.register_blueprint(profile_bp)
+app.register_blueprint(account_bp)
 
 # Start application
 if __name__ == "__main__":

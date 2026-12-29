@@ -13,13 +13,13 @@ from MySQLdb import Error
 
 from extensions import mysql
 
-
 profile_bp = Blueprint("profile", __name__)
 
 
 # ==========================================
 # Protect profile routes
 # ==========================================
+
 
 @profile_bp.before_request
 def require_login():
@@ -30,6 +30,7 @@ def require_login():
 # ==========================================
 # Display user profile
 # ==========================================
+
 
 @profile_bp.get("/profile")
 def index():
@@ -103,6 +104,7 @@ def index():
 # Update full name
 # ==========================================
 
+
 @profile_bp.post("/profile")
 def update_name():
 
@@ -112,10 +114,7 @@ def update_name():
     if (
         not token
         or not token.isascii()
-        or not compare_digest(
-            token,
-            session.get("_profile_token", "")
-        )
+        or not compare_digest(token, session.get("_profile_token", ""))
     ):
         flash(
             "Please try again using the refreshed form.",
@@ -124,9 +123,7 @@ def update_name():
         return redirect(url_for("profile.index"), 303)
 
     # Remove unnecessary whitespace
-    name = " ".join(
-        request.form.get("name", "").split()
-    )
+    name = " ".join(request.form.get("name", "").split())
 
     # Validate name
     if not 1 <= len(name) <= 100:
@@ -178,6 +175,7 @@ def update_name():
 
     return redirect(url_for("profile.index"), 303)
 
+
 # ==========================================
 # Available reading moods
 # ==========================================
@@ -199,15 +197,13 @@ MOOD_OPTIONS = (
 # Save reading preferences
 # ==========================================
 
+
 @profile_bp.post("/profile/preferences")
 def save_preferences():
 
     user_id = session["user_id"]
 
-    target = url_for(
-        "profile.index",
-        _anchor="preferences"
-    )
+    target = url_for("profile.index", _anchor="preferences")
 
     def fail(message):
         flash(message, "danger")
@@ -219,10 +215,7 @@ def save_preferences():
     if (
         not token
         or not token.isascii()
-        or not compare_digest(
-            token,
-            session.get("_profile_token", "")
-        )
+        or not compare_digest(token, session.get("_profile_token", ""))
     ):
         return fail("Please reopen the editor and try again.")
 
@@ -235,23 +228,14 @@ def save_preferences():
 
     # Validate number of books
     if ids and not 3 <= len(ids) <= 5:
-        return fail(
-            "Choose 3 to 5 favourite books or clear them all."
-        )
+        return fail("Choose 3 to 5 favourite books or clear them all.")
 
     # Validate Goodreads IDs
     if len(set(ids)) != len(ids) or any(
-        not (
-            s.isascii()
-            and s.isdecimal()
-            and 1 <= len(s) <= 19
-            and 0 < int(s) < 2**63
-        )
+        not (s.isascii() and s.isdecimal() and 1 <= len(s) <= 19 and 0 < int(s) < 2**63)
         for s in ids
     ):
-        return fail(
-            "Please select different books from the catalogue."
-        )
+        return fail("Please select different books from the catalogue.")
 
     # Validate reading moods
     if (
@@ -262,15 +246,9 @@ def save_preferences():
         return fail("Choose 2 or 3 different reading moods.")
 
     # Prepare new preferences
-    wanted = {
-        ("preferred_book", book_id)
-        for book_id in ids
-    }
+    wanted = {("preferred_book", book_id) for book_id in ids}
 
-    wanted.update(
-        ("mood", mood)
-        for mood in moods
-    )
+    wanted.update(("mood", mood) for mood in moods)
 
     db = mysql.connection
 
@@ -294,16 +272,11 @@ def save_preferences():
                     tuple(map(int, ids)),
                 )
 
-                valid_ids = {
-                    str(row["goodreads_id"])
-                    for row in cur.fetchall()
-                }
+                valid_ids = {str(row["goodreads_id"]) for row in cur.fetchall()}
 
                 if valid_ids != set(ids):
                     db.rollback()
-                    return fail(
-                        "A selected book is unavailable. Please choose again."
-                    )
+                    return fail("A selected book is unavailable. Please choose again.")
 
             # Retrieve existing preferences
             cur.execute(
@@ -358,14 +331,9 @@ def save_preferences():
 
         code = exc.args[0] if exc.args else None
 
-        print(
-            "PREFERENCE SAVE ERROR:",
-            code if isinstance(code, int) else "unknown"
-        )
+        print("PREFERENCE SAVE ERROR:", code if isinstance(code, int) else "unknown")
 
-        return fail(
-            "Could not save your preferences. Please try again."
-        )
+        return fail("Could not save your preferences. Please try again.")
 
     flash("Reading preferences updated.", "success")
 

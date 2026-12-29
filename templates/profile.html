@@ -31,6 +31,10 @@
                             <i class="bi bi-book me-2" aria-hidden="true"></i>
                             Reading preferences
                         </a>
+                        <a href="#account">
+                            <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                            Account settings
+                        </a>
                     </nav>
                 </div>
             </aside>
@@ -109,7 +113,12 @@
                             <span>No moods selected yet.</span>
                         {% endfor %}
                     </div>
-                </section>
+                               </section>
+
+                <!-- Account settings -->
+
+                {% include "_account_settings.html" %}
+
             </div>
         </div>
     </div>

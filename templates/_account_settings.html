@@ -1,0 +1,275 @@
+<!-- Account settings -->
+<section id="account" aria-labelledby="account-title">
+    <h2 id="account-title">Account settings</h2>
+    <h3>Change password</h3>
+    <p class="small text-secondary">
+        After saving, you'll need to log in again
+        on this browser.
+    </p>
+    <form id="passwordForm"
+          method="post"
+          action="{{ url_for('account.change_password') }}">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="email"
+               autocomplete="username"
+               value="{{ reader.email }}"
+               hidden>
+        <!-- Password fields -->
+        {% for field, label in [
+            ('current_password', 'Current password'),
+            ('new_password', 'New password'),
+            ('confirm_password', 'Confirm new password')
+        ] %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field }}">{{ label }}</label>
+                <input class="form-control"
+                       type="password"
+                       id="{{ field }}"
+                       name="{{ field }}"
+                       required
+                       autocomplete="{{ 'current-password' if loop.first else 'new-password' }}">
+                {% if field == "new_password" %}
+                    <small class="text-secondary" id="passwordHint">
+                        Use 8–20 characters with at least one uppercase letter,
+                        one number and one special character. No spaces.
+                    </small>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <!-- Show passwords -->
+        <label class="d-block mb-3">
+            <input type="checkbox" class="form-check-input me-1" id="showPasswords">
+            Show passwords
+        </label>
+        <!-- Submit -->
+        <button class="btn btn-wine" type="submit">Change password</button>
+    </form>
+</section>
+<script>
+(() => {
+
+    const form = document.getElementById('passwordForm');
+
+    const fields = form.querySelectorAll(
+        'input[type="password"]'
+    );
+
+    const next = form.elements.new_password;
+
+    const confirm = form.elements.confirm_password;
+
+    const hint = document.getElementById('passwordHint');
+
+
+    // Show or hide password fields
+
+    document.getElementById('showPasswords').onchange = event => {
+
+        fields.forEach(field => {
+
+            field.type = event.target.checked
+                ? 'text'
+                : 'password';
+
+        });
+
+    };
+
+
+    // Live password validation
+
+    function validate() {
+
+    const value = next.value;
+    const n = Array.from(value).length;
+
+    const missing = [];
+
+    // Password length
+    if (n < 8 || n > 20) {
+        missing.push("8–20 characters");
+    }
+
+    // No whitespace
+    if (/[\p{White_Space}\x1c-\x1f]/u.test(value)) {
+        missing.push("no spaces");
+    }
+
+    // Uppercase letter
+    if (!/\p{Lu}/u.test(value)) {
+        missing.push("one uppercase letter");
+    }
+
+    // Number
+    if (!/\p{Nd}/u.test(value)) {
+        missing.push("one number");
+    }
+
+    // Special character
+    if (!/[\p{P}\p{S}]/u.test(value)) {
+        missing.push("one special character");
+    }
+
+    const message = missing.length
+        ? "Required: " + missing.join(", ")
+        : "";
+
+    hint.textContent =
+        message || "All password requirements met.";
+
+    next.setCustomValidity(message);
+
+    // Confirm password
+    confirm.setCustomValidity(
+        confirm.value && confirm.value !== value
+            ? "Passwords do not match."
+            : ""
+    );
+
+}
+    next.oninput = confirm.oninput = validate;
+
+})();
+</script>
+
+<!-- =====================================
+     DANGER ZONE
+====================================== -->
+
+<section id="danger" aria-labelledby="dangerTitle">
+
+    <h2 id="dangerTitle" class="text-danger">
+        Danger zone
+    </h2>
+
+    <p>
+        Deleting your account permanently removes your
+        wishlist, reading history, ratings and preferences.
+    </p>
+
+    <button type="button"
+            class="btn btn-outline-danger"
+            data-bs-toggle="modal"
+            data-bs-target="#deleteModal">
+
+        <i class="bi bi-trash3 me-2"
+           aria-hidden="true"></i>
+
+        Delete account
+
+    </button>
+
+</section>
+
+
+<!-- Delete account confirmation -->
+
+<div class="modal fade"
+     id="deleteModal"
+     tabindex="-1"
+     aria-labelledby="deleteTitle"
+     aria-describedby="deleteWarning"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
+        <form class="modal-content rounded-4"
+              method="post"
+              action="{{ url_for('account.delete_account') }}">
+
+            <input type="hidden"
+                   name="token"
+                   value="{{ token }}">
+
+            <div class="modal-body p-4"
+                 style="background:var(--ivory)">
+
+                <h2 id="deleteTitle" class="mb-3">
+                    Delete your account?
+                </h2>
+
+                <p id="deleteWarning">
+
+                    This permanently deletes the account for
+
+                    <strong>{{ reader.email }}</strong>
+
+                    and its reading data.
+                    You can't undo this.
+
+                </p>
+
+
+                <!-- Current password -->
+
+                <label class="form-label"
+                       for="deletePassword">
+
+                    Current password
+
+                </label>
+
+                <input class="form-control mb-3"
+                       id="deletePassword"
+                       type="password"
+                       name="current_password"
+                       autocomplete="current-password"
+                       required>
+
+
+                <!-- Confirmation -->
+
+                <label class="form-label"
+                       for="deleteWord">
+
+                    Type <strong>DELETE</strong> to confirm
+
+                </label>
+
+                <input class="form-control"
+                       id="deleteWord"
+                       name="confirmation"
+                       pattern="DELETE"
+                       autocomplete="off"
+                       spellcheck="false"
+                       required>
+
+
+                <!-- Action buttons -->
+
+                <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            data-bs-dismiss="modal">
+
+                        Cancel
+
+                    </button>
+
+                    <button class="btn btn-danger"
+                            type="submit">
+
+                        Permanently delete account
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<script>
+document.getElementById("deleteModal")
+    .addEventListener("hidden.bs.modal", event => {
+
+        event.currentTarget.querySelector("form").reset();
+
+    });
+</script>

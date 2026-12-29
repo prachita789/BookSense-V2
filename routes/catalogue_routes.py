@@ -211,7 +211,7 @@ def detail_filters():
 
     source = request.args.get("source")
 
-    if source in ("dashboard", "wishlist"):
+    if source in ("dashboard", "wishlist", "profile"):
         return {"source": source}
 
     return browse_filters()

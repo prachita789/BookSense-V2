@@ -207,14 +207,193 @@ button {
     color: var(--wine);
 }
 
-
 /* ========================================
-   NOTIFICATIONS
+   BOOKSENSE — FLOATING NOTIFICATIONS
 ======================================== */
 
-.booksense .alert {
-    border-radius: var(--radius);
-    font-size: 15px;
+.book-notices {
+    position: fixed;
+
+    bottom: 28px;
+    right: 28px;
+
+    width: min(350px, calc(100% - 32px));
+
+    display: grid;
+    gap: 12px;
+
+    z-index: 1035;
+    pointer-events: none;
+}
+
+
+/* Notification card */
+
+.book-notices .alert {
+    --notice-color: #426580;
+
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 14px;
+
+    min-height: 72px;
+
+    margin: 0;
+    padding: 12px 10px 12px 18px;
+
+    background: var(--paper);
+    color: var(--ink);
+
+    border: 1px solid var(--line);
+    border-radius: 14px;
+
+    box-shadow:
+        0 8px 30px rgba(45, 30, 20, 0.12),
+        0 2px 6px rgba(45, 30, 20, 0.05);
+
+    pointer-events: auto;
+}
+
+
+/* Notification colours */
+
+.book-notices .alert-success {
+    --notice-color: #397653;
+}
+
+.book-notices .alert-danger {
+    --notice-color: var(--wine);
+}
+
+.book-notices .alert-warning {
+    --notice-color: #a66b16;
+}
+
+.book-notices .alert-info {
+    --notice-color: #426580;
+}
+
+
+/* Bookmark ribbon */
+
+.notice-ribbon {
+    display: grid;
+    place-items: center;
+    align-self: start;
+
+    width: 30px;
+    height: 44px;
+
+    margin-top: -12px;
+    padding-bottom: 7px;
+
+    background: var(--notice-color);
+    color: white;
+
+    font-size: 18px;
+
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 100%,
+        50% 80%,
+        0 100%
+    );
+}
+
+
+/* Message */
+
+.book-notices .alert span {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Close button */
+
+.book-notices .btn-close {
+    width: 32px;
+    height: 32px;
+
+    padding: 0;
+
+    background-size: 11px;
+    border-radius: 50%;
+
+    opacity: 0.55;
+
+    transition:
+        opacity 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.book-notices .btn-close:hover {
+    background-color: var(--cream);
+    opacity: 1;
+}
+
+
+/* Entrance animation */
+
+@keyframes notice-arrive {
+
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .book-notices .flash-message {
+        animation: notice-arrive 0.35s ease-out;
+    }
+
+    .book-notices .alert.fade {
+        transition: opacity 0.3s ease;
+    }
+
+}
+
+
+/* Mobile notifications */
+
+@media (max-width: 575px) {
+
+    .book-notices {
+        left: 0;
+        right: 0;
+
+        bottom: calc(18px + env(safe-area-inset-bottom));
+
+        margin-inline: auto;
+    }
+
+    .book-notices .alert {
+        min-height: 66px;
+        gap: 12px;
+    }
+
+    .book-notices .alert span {
+        font-size: 13px;
+    }
+
+    .notice-ribbon {
+        height: 40px;
+    }
+
 }
 
 

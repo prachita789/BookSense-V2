@@ -1,0 +1,168 @@
+<!-- Reading preferences heading -->
+
+<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-4">
+
+    <h2 id="preferences-title" class="mb-0">
+        Reading preferences
+    </h2>
+
+    <button class="btn edit-picks"
+            type="button"
+            data-bs-toggle="modal"
+            data-bs-target="#pickEditor">
+
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+
+        Edit preferences
+
+    </button>
+
+</div>
+
+
+<!-- Preferences editor -->
+
+<div class="modal fade"
+     id="pickEditor"
+     tabindex="-1"
+     aria-labelledby="pickTitle">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+
+        <form class="modal-content"
+              method="post"
+              id="pickForm"
+              action="{{ url_for('profile.save_preferences') }}"
+              data-search="{{ url_for('catalogue.search_catalogue') }}"
+              data-books="{{ books|tojson|forceescape }}"
+              data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}">
+
+            <input type="hidden"
+                   name="token"
+                   value="{{ token }}">
+
+            <input type="hidden"
+                   name="book_ids"
+                   id="pickIds">
+
+
+            <!-- Modal heading -->
+
+            <div class="modal-header">
+
+                <h2 class="h5 mb-0" id="pickTitle">
+                    Edit preferences
+                </h2>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+
+            <!-- Modal content -->
+
+            <div class="modal-body">
+
+                <label for="pickSearch" class="fw-semibold">
+                    Favourite books
+                </label>
+
+                <p class="small text-secondary">
+                    Choose 3–5 books or leave this empty.
+                </p>
+
+
+                <!-- Selected books -->
+
+                <div id="pickList" class="mb-2"></div>
+
+
+                <!-- Book search -->
+
+                <input type="search"
+                       class="form-control"
+                       id="pickSearch"
+                       placeholder="Search by title or author"
+                       autocomplete="off">
+
+                <div id="pickResults" aria-live="polite"></div>
+
+
+                <!-- Reading moods -->
+
+                <fieldset class="mt-4">
+
+                    <legend class="fs-6 fw-semibold">
+                        Reading moods · Choose 2–3
+                    </legend>
+
+                    {% set active = moods|map(attribute='mood')|list %}
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        {% for mood in mood_options %}
+
+                            <input type="checkbox"
+                                   class="btn-check"
+                                   name="moods"
+                                   id="pickMood{{ loop.index }}"
+                                   value="{{ mood }}"
+                                   {% if mood in active %}checked{% endif %}>
+
+                            <label class="profile-mood"
+                                   for="pickMood{{ loop.index }}">
+
+                                {{ mood }}
+
+                            </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </fieldset>
+
+            </div>
+
+
+            <!-- Modal actions -->
+
+            <div class="modal-footer">
+
+                <small class="me-auto"
+                       id="pickCount"
+                       role="status">
+                </small>
+
+                <button class="btn"
+                        type="button"
+                        data-bs-dismiss="modal">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="btn btn-wine"
+                        id="pickSave"
+                        disabled>
+
+                    Save
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/preferences.js') }}"
+        defer></script>

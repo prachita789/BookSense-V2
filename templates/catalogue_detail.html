@@ -34,6 +34,12 @@
             <a class="book-link" href="{{ url_for('recommendations.dashboard') }}">← Back to Dashboard</a>
         {% elif filters.get("source") == "wishlist" %}
             <a class="book-link" href="{{ url_for('wishlist.wishlist') }}">← Back to Wishlist</a>
+        {% elif filters.get("source") == "profile" %}
+            <a class="book-link"
+               href="{{ url_for('profile.index', _anchor='preferences') }}">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                Back to Reading Preferences
+            </a>
         {% elif filters.get("mood") %}
             <a class="book-link"
                href="{{ url_for(

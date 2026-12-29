@@ -100,6 +100,8 @@ def change(goodreads_id):
 
     try:
 
+        db.begin()
+
         with db.cursor() as cur:
 
             if action == "save":
@@ -136,34 +138,89 @@ def change(goodreads_id):
 
             else:
 
+                # Update reading status
                 cur.execute(
                     """
                     UPDATE booksense_v2.user_books
-                    SET
-                        started_at = CASE
-                            WHEN %s = 'Want to Read'
-                                THEN NULL
-                            WHEN %s = 'Currently Reading'
-                                THEN COALESCE(started_at, NOW())
-                            ELSE started_at
-                        END,
 
-                        completed_at = CASE
-                            WHEN %s = 'Read'
-                                THEN COALESCE(completed_at, NOW())
-                            ELSE NULL
-                        END,
+                    SET started_at = CASE
 
-                        status = %s
+                        WHEN %s = 'Want to Read'
+                            THEN NULL
+
+                        WHEN %s = 'Currently Reading'
+                            AND (
+                                status = 'Read'
+                                OR started_at IS NULL
+                            )
+                            THEN NOW()
+
+                        WHEN status = 'Read'
+                            THEN NULL
+
+                        ELSE started_at
+
+                    END,
+
+                    completed_at = CASE
+
+                        WHEN %s = 'Read'
+                            THEN NOW()
+
+                        ELSE NULL
+
+                    END,
+
+                    status = %s
 
                     WHERE user_id = %s
-                      AND goodreads_id = %s
-                """,
-                    (status, status, status, status, *key),
+                        AND goodreads_id = %s
+                        AND status <> %s
+                    """,
+                    (
+                        status,
+                        status,
+                        status,
+                        status,
+                        *key,
+                        status,
+                    ),
                 )
 
-                message = "Status updated." if cur.rowcount else "No change."
+                changed = cur.rowcount > 0
 
+                # Record completed books
+                if changed and status == "Read":
+
+                    cur.execute(
+                        """
+                        INSERT INTO booksense_v2.reading_history
+                        (
+                            user_id,
+                            goodreads_id,
+                            started_at,
+                            completed_at
+                        )
+
+                        SELECT
+                            user_id,
+                            goodreads_id,
+                            started_at,
+                            completed_at
+
+                        FROM booksense_v2.user_books
+
+                        WHERE user_id = %s
+                            AND goodreads_id = %s
+                        """,
+                        key,
+                    )
+
+                message = (
+                    "Status updated."
+                    if changed
+                    else "No change."
+                )
         db.commit()
         flash(message, "success")
 

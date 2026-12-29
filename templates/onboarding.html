@@ -1,174 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Welcome to BookSense</title>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'Favourite books' if step == 1 else 'Reading moods' }} | BookSense</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
-
+    <script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
 </head>
-
 <body>
-
-    <div class="onboarding-container">
-
-        {% if step == 1 %}
-
-        <!-- STEP LABEL -->
-        <div class="step-label">
-            Step 1 of 2
-        </div>
-
-        <!-- TITLE -->
-        <h1>
-            Help us personalise your recommendations
-        </h1>
-
-        <!-- SUBTITLE -->
-        <p class="subtitle">
-            Select at least 3 books you've enjoyed in the past
-            to help us understand your reading taste,
-            or skip for now to continue.
-        </p>
-
-
-        <!-- SEARCH -->
-        <form method="GET">
-
-            <div class="search-box">
-
-                <input type="text" name="search" placeholder="Search books..." value="{{ search }}">
-
+{% set first = step == 1 %}
+{% set books_url = url_for('onboarding.onboarding') %}
+{% set moods_url = url_for('onboarding.preferences') %}
+{% set fallback = url_for('static', filename='img/placeholder.svg') %}
+{% set themes = {
+    'Adventure': ('compass', 'Take me somewhere new', '#e8efe5', '#436648'),
+    'Romance': ('heart', 'Give me a love story', '#f8e6ea', '#934356'),
+    'Mystery': ('eye', 'Keep me guessing', '#e8ebf1', '#485c80'),
+    'Fantasy': ('stars', 'Show me another world', '#eee8f5', '#76548c'),
+    'Fiction': ('book', 'Let me live another life', '#fcf0d3', '#8a5c11'),
+    'Thoughtful': ('feather', 'Give me a new perspective', '#e4eff0', '#366873'),
+    'Inspirational': ('sun', 'Help me start again', '#f8e8db', '#9e532e'),
+    'Dark': ('moon', 'Send a chill down my spine', '#e9e6eb', '#4b425d'),
+    'Self Help': ('leaf', 'Help me build new habits', '#e0efea', '#365f53')
+} %}
+{% macro symbol(name) -%}
+    <svg class="bs-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#bs-{{ name }}"></use>
+    </svg>
+{%- endmacro %}
+<svg aria-hidden="true" width="0" height="0" class="bs-symbols" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <path id="bs-book" d="M12 6Q7 3 1.5 5.5V20Q7 17.5 12 20.5Q17 17.5 22.5 20V5.5Q17 3 12 6V20.5"/>
+        <path id="bs-search" d="M17 10.5a6.9 6.9 0 1 1-13.8 0 6.9 6.9 0 1 1 13.8 0M15 15.5l6 6"/>
+        <path id="bs-plus" d="M5 12h14M12 5v14"/>
+        <path id="bs-check" d="M4 12l5 5 11-11"/>
+        <path id="bs-prev" d="M21 12H3m7-7-7 7 7 7"/>
+        <path id="bs-next" d="M3 12h18m-7-7 7 7-7 7"/>
+        <path id="bs-compass" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7Z"/>
+        <path id="bs-heart" d="M12 21S2 14 2 8a5.4 5.4 0 0 1 10-2.5A5.4 5.4 0 0 1 22 8c0 6-10 13-10 13Z"/>
+        <path id="bs-eye" d="M1 12Q12-4 23 12 12 28 1 12ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/>
+        <path id="bs-stars" d="M12 7l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM5 2v6M2 5h6m10-3v6m-3-3h6"/>
+        <path id="bs-feather" d="M3 21 18 6M6 18C1 11 14 1 22 2c0 4-2 7-6 9h3Q12 20 6 18Z"/>
+        <path id="bs-sun" d="M2 20h20M7 16a5 5 0 1 1 10 0M1 16h3m16 0h3M5 7l2 2m12-2-2 2M12 2v5m-3-2 3-3 3 3"/>
+        <path id="bs-moon" d="M21 15A10 10 0 0 1 9 3a9.6 9.6 0 1 0 12 12Z"/>
+        <path id="bs-leaf" d="M5 18C1 4 13 7 21 2c0 11-2 21-16 16Zm-3 4 13-12"/>
+    </defs>
+</svg>
+<main id="booksense-first-shelf">
+    <div class="bs-sheet" data-step="{{ step }}" data-fallback="{{ fallback }}">
+        <header class="bs-bar">
+            <a class="bs-brand" href="{{ url_for('books.home') }}">{{ symbol('book') }} BookSense</a>
+            <div class="bs-steps" aria-label="Setup progress">
+                <span {% if first %}aria-current="step"{% endif %}><b>1</b> Books</span>
+                <span class="bs-track"></span>
+                <span {% if not first %}aria-current="step"{% endif %}><b>2</b> Moods</span>
             </div>
-
-        </form>
-
-        <!-- FORM -->
-        <form method="POST" id="onboardingForm">
-
-            <!-- BOOKS -->
-            <div class="books-grid">
-
-                {% for book in books %}
-
-                <div class="book-card" data-book-id="{{ book.goodreads_id }}">
-
-                    {% if book.cover_url %}
-
-                    <img src="{{ book.cover_url }}" alt="{{ book.title }}"
-                        onerror="this.onerror=null; this.src='/static/img/placeholder.svg';">
-
-                    {% else %}
-
-                    <div class="book-fallback">
-
-                        <div class="fallback-title">
-                            {{ book.title[:30] }}
-                        </div>
-
+            <span class="bs-step-small">Step {{ step }} of 2</span>
+            {% if first %}
+                <a class="bs-skip" href="{{ moods_url }}">Skip for now</a>
+            {% endif %}
+        </header>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="bs-notice" role="alert">{{ message }}</p>
+        {% endfor %}
+        <div class="bs-view">
+            {% if first %}
+                <div class="bs-intro">
+                    <div>
+                        <h1 class="bs-heading">Pick a few <em>favourites</em></h1>
+                        <p class="bs-description">Choose 3–5 books you’ve enjoyed to personalise your recommendations.</p>
                     </div>
-
-                    {% endif %}
-
-                    <h3>{{ book.title }}</h3>
-
-                    <p>{{ book.author }}</p>
-
-                    <!-- HIDDEN CHECKBOX -->
-                    <input type="checkbox" name="selected_books" value="{{ book.goodreads_id }}" hidden>
-
-                    <button type="button" class="select-btn">
-                        Select
-                    </button>
-
+                    <form class="bs-find" action="{{ books_url }}" method="get" role="search">
+                        <button type="submit" aria-label="Search">{{ symbol('search') }}</button>
+                        <input type="search" name="search" value="{{ search }}" autocomplete="off"
+                               placeholder="Search by title or author" aria-label="Search by title or author">
+                    </form>
                 </div>
-
-                {% endfor %}
-
-            </div>
-
-            <!-- ACTIONS -->
-            <div class="action-row">
-
-                <!-- SKIP -->
-                <a href="{{ url_for('onboarding.preferences') }}" class="skip-btn">
-                    Skip for now
-                </a>
-
-                <!-- CONTINUE -->
-                <button type="submit" class="continue-btn">
-                    Continue →
-                </button>
-
-            </div>
-
-        </form>
-
-        {% endif %}
-
-
-
-
-
-
-        {% if step == 2 %}
-
-        <!-- STEP 2 -->
-        <div class="step-label">
-            Step 2 of 2
+                <div class="bs-toolbar">
+                    <h2 class="bs-list-label" aria-live="polite">{{ 'Search results' if search else 'Popular books' }}</h2>
+                    <div class="bs-pages" hidden>
+                        <button type="button" class="bs-prev" aria-label="Previous books">{{ symbol('prev') }}</button>
+                        <span class="bs-page" aria-live="polite"></span>
+                        <button type="button" class="bs-next" aria-label="Next books">{{ symbol('next') }}</button>
+                    </div>
+                </div>
+                <div class="bs-grid" role="group" aria-label="Favourite books">
+                    {% for book in books %}
+                        <label class="bs-book">
+                            <input class="bs-choice" type="checkbox" name="selected_books"
+                                   value="{{ book.goodreads_id }}" form="bs-preferences">
+                            <span class="bs-cover">
+                                <img src="{{ book.cover_url or fallback }}" width="200" height="300" alt="">
+                                <span class="bs-mark">
+                                    <span class="bs-plus">{{ symbol('plus') }}</span>
+                                    <span class="bs-check">{{ symbol('check') }}</span>
+                                </span>
+                            </span>
+                            <span class="bs-title" title="{{ book.title }}">{{ book.title }}</span>
+                            <span class="bs-author" title="{{ book.author }}">{{ book.author }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                <div class="bs-empty" {% if books %}hidden{% endif %}>
+                    <p>No books found. Try another title or author.</p>
+                    <a class="bs-clear" href="{{ books_url }}">Show popular books</a>
+                </div>
+            {% else %}
+                <div class="bs-intro">
+                    <div>
+                        <h1 class="bs-heading">Choose your reading <em>moods</em></h1>
+                        <p class="bs-description">Pick 2–3 types of stories or feelings you enjoy.</p>
+                    </div>
+                </div>
+                <div class="bs-moods" role="group" aria-label="Reading moods">
+                    {% for mood in moods %}
+                        {% set art, detail, paper, ink = themes.get(mood, ('book', '', '#f6f1e7', '#771f39')) %}
+                        <label class="bs-mood" style="--tile: {{ paper }}; --shade: {{ ink }}">
+                            <input type="checkbox" class="bs-choice" name="moods" value="{{ mood }}" form="bs-preferences">
+                            <span class="bs-mark">{{ symbol('check') }}</span>
+                            <span class="bs-sign">{{ symbol(art) }}</span>
+                            <strong>{{ mood }}</strong>
+                            <span class="bs-copy">{{ detail }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% endif %}
         </div>
-
-        <h1>
-            What kind of books do you enjoy?
-        </h1>
-
-        <p class="subtitle">
-            Choose your favorite reading moods
-        </p>
-        <p id="moodCounter">
-            Select 2 to 3 moods
-        </p>
-
-        <form method="POST" id="moodForm">
-
-            <div class="moods-grid">
-
-                {% for mood in moods %}
-
-                <label class="mood-pill">
-
-                    <input type="checkbox" name="moods" value="{{ mood }}">
-
-                    <span>{{ mood }}</span>
-
-                </label>
-
-                {% endfor %}
-
+        <p class="bs-warn" role="alert" hidden></p>
+        <form id="bs-preferences" class="bs-footer" action="{{ books_url if first else moods_url }}" method="post">
+            <div class="bs-summary" aria-live="polite" aria-atomic="true">
+                <strong class="bs-count">{{ 'Choose 3–5 books' if first else 'Choose 2–3 moods' }}</strong>
+                <span class="bs-hint"></span>
             </div>
-
-            <div class="action-row">
-
-                <button type="submit" class="continue-btn">
-                    Finish Setup →
+            {% if first %}
+                <div class="bs-tray" role="group" aria-label="Remove a selected book"></div>
+            {% endif %}
+            <div class="bs-actions">
+                <button type="submit" class="bs-go">
+                    {{ 'Continue' if first else 'See recommendations' }} {{ symbol('next') }}
                 </button>
-
             </div>
-
         </form>
-
-        {% endif %}
-
     </div>
-
-    <!-- JS -->
-    <script src="{{ url_for('static', filename='js/onboarding.js') }}">
-    </script>
-
+</main>
 </body>
-
 </html>

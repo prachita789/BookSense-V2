@@ -157,17 +157,19 @@ def check_existing_account():
     with mysql.connection.cursor() as cur:
 
         cur.execute(
-            "SELECT 1 FROM booksense_v2.users WHERE id = %s",
+            "SELECT name FROM booksense_v2.users WHERE id = %s",
             (user_id,),
         )
 
-        if not cur.fetchone():
+        reader = cur.fetchone()
 
+        if not reader:
             session.clear()
-
             flash("Please log in again.", "warning")
-
             return redirect(url_for("auth.login"), 303)
+
+        if session.get("user_name") != reader["name"]:
+            session["user_name"] = reader["name"]
 
 
 # ==========================================

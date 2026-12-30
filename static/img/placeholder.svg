@@ -1,14 +1,130 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4f46e5"/>
-      <stop offset="1" stop-color="#7c3aed"/>
-    </linearGradient>
-  </defs>
-  <rect width="300" height="450" fill="url(#g)"/>
-  <g fill="#ffffff" opacity="0.92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
-    <text x="150" y="210" font-size="64">📚</text>
-    <text x="150" y="270" font-size="22" font-weight="600">BookSense</text>
-    <text x="150" y="300" font-size="14" opacity="0.8">No cover available</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="400"
+     height="600"
+     viewBox="0 0 400 600"
+     role="img"
+     aria-labelledby="title">
+
+    <title id="title">BookSense - Cover unavailable</title>
+
+    <defs>
+        <linearGradient id="cover"
+                        x1="0" y1="0"
+                        x2="1" y2="1">
+            <stop offset="0%" stop-color="#852d45"/>
+            <stop offset="55%" stop-color="#731f36"/>
+            <stop offset="100%" stop-color="#501426"/>
+        </linearGradient>
+
+        <linearGradient id="spine">
+            <stop offset="0%" stop-color="#350d1c"/>
+            <stop offset="100%"
+                  stop-color="#350d1c"
+                  stop-opacity="0"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Book background -->
+    <rect width="400"
+          height="600"
+          fill="url(#cover)"/>
+
+    <!-- Book spine -->
+    <rect width="35"
+          height="600"
+          fill="url(#spine)"/>
+
+    <path d="M28 0 V600"
+          stroke="#e9c995"
+          stroke-opacity=".18"
+          stroke-width="2"/>
+
+    <!-- Decorative border -->
+    <g fill="none" stroke="#dfbd87">
+
+        <rect x="48"
+              y="32"
+              width="324"
+              height="536"
+              rx="3"
+              stroke-width="1.5"
+              opacity=".65"/>
+
+        <rect x="55"
+              y="39"
+              width="310"
+              height="522"
+              rx="2"
+              stroke-width=".8"
+              opacity=".4"/>
+
+        <path d="M78 65 H125
+                 M295 65 H342
+                 M78 535 H125
+                 M295 535 H342"
+              stroke-width="1.5"/>
+
+        <path d="M210 55 L219 65 210 75 201 65 Z
+                 M210 525 L219 535 210 545 201 535 Z"
+              fill="#dfbd87"/>
+
+    </g>
+
+    <!-- Open book icon -->
+    <g transform="translate(210 232)"
+       fill="none"
+       stroke="#f4dfb7"
+       stroke-width="4"
+       stroke-linecap="round"
+       stroke-linejoin="round">
+
+        <path d="M0 -26
+                 Q-30 -48 -68 -32
+                 V45
+                 Q-30 29 0 51
+                 Q30 29 68 45
+                 V-32
+                 Q30 -48 0 -26 Z"/>
+
+        <path d="M0 -26 V51"/>
+
+        <path d="M-52 -13 Q-30 -22 -14 -10
+                 M-52 2 Q-30 -7 -14 5
+                 M-52 17 Q-30 8 -14 20
+                 M52 -13 Q30 -22 14 -10
+                 M52 2 Q30 -7 14 5
+                 M52 17 Q30 8 14 20"
+              stroke-width="2"
+              opacity=".65"/>
+
+    </g>
+
+    <!-- Brand name -->
+    <text x="210"
+          y="352"
+          text-anchor="middle"
+          font-family="Georgia, serif"
+          font-size="43"
+          font-weight="bold"
+          fill="#fcfaf4">
+        BookSense
+    </text>
+
+    <!-- Divider -->
+    <path d="M133 381 H287"
+          stroke="#dfbd87"
+          stroke-width="1"
+          opacity=".7"/>
+
+    <!-- Cover information -->
+    <text x="210"
+          y="417"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="17"
+          letter-spacing="2"
+          fill="#ead5b3">
+        COVER UNAVAILABLE
+    </text>
+
 </svg>

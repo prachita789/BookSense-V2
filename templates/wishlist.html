@@ -1,141 +1,179 @@
 {% extends "base.html" %}
-
 {% block title %}My Wishlist | BookSense{% endblock %}
-
 {% block extra_css %}
-
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wishlist.css') }}">
-
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/catalogue.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/wishlist.css') }}">
 {% endblock %}
-
 {% block content %}
-
-<section class="container shelf py-5">
-
-    <div class="shelf-heading">
-
-        <h1>My wishlist</h1>
-
-        <span>
-            {{ books|length }}
-            {{ 'book' if books|length == 1 else 'books' }}
-        </span>
-
-    </div>
-
-    {% for book in books %}
-
-    <article class="shelf-row">
-
-        <a class="shelf-book" href="{{ url_for(
-               'catalogue.book_detail',
-               goodreads_id=book.goodreads_id
-           ) }}">
-
-            <span class="shelf-cover">
-
-                <i class="bi bi-book" aria-hidden="true"></i>
-
-                {% if book.image %}
-
-                <img src="{{ book.image }}" alt="" loading="lazy" onerror="this.remove()">
-
-                {% endif %}
-
-            </span>
-
-            <span class="shelf-info">
-
-                <strong>{{ book.title }}</strong>
-
+    {% set fallback = url_for('static', filename='img/placeholder.svg') %}
+    <section class="container wishlist py-4">
+        <!-- Wishlist heading -->
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1>My <em>Wishlist</em></h1>
                 <span>
-                    {{ book.authors or 'Unknown author' }}
+                    {{ books|length }} saved
+                    {{ 'book' if books|length == 1 else 'books' }}
                 </span>
-
-                <span class="shelf-meta">
-
-                    {% if book.rating is not none %}
-
-                    <i class="bi bi-star-fill"></i>
-
-                    {{ "%.1f"|format(book.rating) }}
-
-                    {% else %}
-
-                    Unrated
-
-                    {% endif %}
-
-                    {% if book.pages %}
-
-                    · {{ book.pages }} pages
-
-                    {% endif %}
-
-                </span>
-
-            </span>
-
-        </a>
-
-        <form method="post" class="shelf-actions" action="{{ url_for(
-                  'wishlist.change',
-                  goodreads_id=book.goodreads_id
-              ) }}">
-
-            <input type="hidden" name="token" value="{{ wishlist_token() }}">
-
-            <select name="status" aria-label="Reading status for {{ book.title }}">
-
-                {% for status in statuses %}
-
-                <option value="{{ status }}" {% if status==book.status %}selected{% endif %}>
-
-                    {{ status }}
-
-                </option>
-
+            </div>
+            <!-- Search -->
+            {% if books %}
+                <input id="book-search"
+                       class="form-control"
+                       type="search"
+                       placeholder="Search by title or author"
+                       aria-label="Search by title or author">
+            {% endif %}
+        </header>
+        {% if books %}
+            <!-- Reading status filters and sorting -->
+            <div class="shelf-tools">
+                <!-- Desktop filters -->
+                <nav class="d-none d-lg-flex gap-3" aria-label="Filter by reading status">
+                    {% for label in ('',) + statuses %}
+                        <button type="button"
+                                data-filter="{{ label }}"
+                                aria-pressed="{{ 'false' if label else 'true' }}">
+                            {{ label or 'All books' }}
+                            <small>
+                                {{ books|selectattr('status', 'equalto', label)|list|length
+                                    if label else books|length }}
+                            </small>
+                        </button>
+                    {% endfor %}
+                </nav>
+                <!-- Mobile filters -->
+                <select id="book-filter"
+                        class="form-select d-lg-none"
+                        aria-label="Filter by reading status">
+                    <option value="">All books ({{ books|length }})</option>
+                    {% for label in statuses %}
+                        <option value="{{ label }}">
+                            {{ label }}
+                            ({{ books|selectattr('status', 'equalto', label)|list|length }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <!-- Sorting -->
+                <select id="book-sort" class="form-select" aria-label="Sort books">
+                    <option value="recent">Recently added</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="rating">Highest rated</option>
+                </select>
+            </div>
+            <!-- Wishlist books grid -->
+            <div id="shelf"
+                 class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
+                {% for book in books %}
+                    <article class="col"
+                             data-status="{{ book.status }}"
+                             data-rating="{{ book.rating if book.rating is not none else -1 }}">
+                        <div class="shelf-card">
+                            <!-- Book details link -->
+                            <a class="catalogue-preview text-decoration-none"
+                               href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id, source='wishlist') }}">
+                                <!-- Cover -->
+                                <img src="{{ book.image or fallback }}"
+                                     alt=""
+                                     loading="lazy"
+                                     data-fallback="{{ fallback }}"
+                                     onerror="this.onerror=null;this.src=this.dataset.fallback">
+                                <!-- Title -->
+                                <strong>{{ book.title }}</strong>
+                                <!-- Author -->
+                                <span class="d-block text-secondary text-truncate">
+                                    {{ book.authors or 'Unknown author' }}
+                                </span>
+                                <!-- Rating and pages -->
+                                <span class="catalogue-rating flex-wrap">
+                                    {% if book.rating is not none %}
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        {{ "%.1f"|format(book.rating) }}
+                                    {% else %}
+                                        Unrated
+                                    {% endif %}
+                                    {% if book.pages %}
+                                        · {{ book.pages }} pages
+                                    {% endif %}
+                                </span>
+                            </a>
+                            <!-- Reading status and actions -->
+                            <div class="card-actions">
+                                <form method="post"
+                                      class="status-form"
+                                      action="{{ url_for('wishlist.change', goodreads_id=book.goodreads_id) }}">
+                                    <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                                    <input type="hidden" name="action" value="update">
+                                    <select class="form-select"
+                                            name="status"
+                                            aria-label="Reading status for {{ book.title }}"
+                                            onchange="this.form.requestSubmit()">
+                                        {% for label in statuses %}
+                                            <option {% if label == book.status %}selected{% endif %}>
+                                                {{ label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <noscript>
+                                        <button type="submit">Update</button>
+                                    </noscript>
+                                </form>
+                                <!-- More options -->
+                                <div class="dropdown">
+                                    <button class="more"
+                                            type="button"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            aria-label="More actions for {{ book.title }}">
+                                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <button class="dropdown-item" type="button" data-remove>
+                                            Remove from Wishlist
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
                 {% endfor %}
-
-            </select>
-
-            <button type="submit" name="action" value="update" class="shelf-update">
-
-                Update
-
-            </button>
-
-            <button type="submit" name="action" value="remove" class="shelf-remove" aria-label="Remove {{ book.title }}"
-                onclick="return confirm('Remove this book and its reading dates?')">
-
-                <i class="bi bi-bookmark-fill"></i>
-
-            </button>
-
-        </form>
-
-    </article>
-
-    {% else %}
-
-    <div class="empty-shelf">
-
-        <i class="bi bi-bookmark"></i>
-
-        <h2>Your wishlist is empty</h2>
-
-        <p>
-            Save books you'd like to read and find them here.
-        </p>
-
-        <a href="/browse">
-            Browse books &rarr;
-        </a>
-
-    </div>
-
-    {% endfor %}
-
-</section>
-
+            </div>
+            <!-- No matching search results -->
+            <p id="no-results" class="text-center py-5" role="status" hidden>
+                No matching books. Try another search or status.
+            </p>
+            <!-- Remove confirmation dialog -->
+            <dialog id="confirm-remove" aria-labelledby="remove-title">
+                <h2 id="remove-title" class="h4">Remove from Wishlist?</h2>
+                <p>
+                    This will remove <strong></strong>
+                    from your wishlist. Your completed reading
+                    history will be preserved.
+                </p>
+                <form method="post" class="d-flex justify-content-end gap-2">
+                    <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            autofocus
+                            onclick="this.closest('dialog').close()">Cancel</button>
+                    <button type="submit" class="btn btn-wine" name="action" value="remove">Remove</button>
+                </form>
+            </dialog>
+        {% else %}
+            <!-- Empty wishlist -->
+            <div class="text-center py-5">
+                <i class="bi bi-bookshelf display-1" aria-hidden="true"></i>
+                <h2 class="mt-4">Your wishlist is empty</h2>
+                <p>Tap the bookmark on a book to save it here.</p>
+                <a class="btn btn-wine" href="{{ url_for('catalogue.browse') }}">Browse books →</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
+{% block scripts %}
+    {% if books %}
+        <script src="{{ url_for('static', filename='js/wishlist.js') }}"></script>
+    {% endif %}
 {% endblock %}

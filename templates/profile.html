@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}My Profile | BookSense{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/catalogue.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+{% block content %}
+    <div class="container reader-profile py-4 py-lg-5">
+        <!-- Page heading -->
+        <h1 class="mb-4">
+            My <em>Profile</em>
+        </h1>
+        <div class="row g-4 g-lg-5">
+            <!-- Profile sidebar -->
+            <aside class="col-lg-4">
+                <div class="profile-sidebar">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="profile-initial" aria-hidden="true">{{ reader.name[:1]|upper }}</span>
+                        <strong class="text-break">{{ reader.name }}</strong>
+                    </div>
+                    <!-- Section navigation -->
+                    <nav class="d-flex flex-wrap flex-lg-column gap-3 mt-4"
+                         aria-label="Profile sections">
+                        <a href="#details">
+                            <i class="bi bi-person me-2" aria-hidden="true"></i>
+                            Personal details
+                        </a>
+                        <a href="#preferences">
+                            <i class="bi bi-book me-2" aria-hidden="true"></i>
+                            Reading preferences
+                        </a>
+                        <a href="#account">
+                            <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                            Account settings
+                        </a>
+                    </nav>
+                </div>
+            </aside>
+            <!-- Profile content -->
+            <div class="col-lg-8">
+                <!-- Personal details -->
+                <section id="details" aria-labelledby="details-title">
+                    <h2 id="details-title">Personal details</h2>
+                    <form method="post" action="{{ url_for('profile.update_name') }}">
+                        <input type="hidden" name="token" value="{{ token }}">
+                        <!-- Full name -->
+                        <label class="form-label" for="full-name">Full name</label>
+                        <input class="form-control mb-3"
+                               type="text"
+                               id="full-name"
+                               name="name"
+                               value="{{ reader.name }}"
+                               autocomplete="name"
+                               maxlength="100"
+                               required>
+                        <!-- Email address -->
+                        <label class="form-label" for="profile-email">Email address</label>
+                        <input class="form-control"
+                               type="email"
+                               id="profile-email"
+                               value="{{ reader.email }}"
+                               readonly>
+                        <!-- Form actions -->
+                        <div class="d-flex gap-2 mt-4">
+                            <button class="btn btn-wine" type="submit">Save changes</button>
+                            <button class="btn" type="reset">Reset</button>
+                        </div>
+                    </form>
+                </section>
+                <!-- Reading preferences -->
+                <section id="preferences" aria-labelledby="preferences-title">
+                    {% include "_preference_editor.html" %}
+                    <!-- Favourite books -->
+                    <h3>Favourite books</h3>
+                    {% set fallback = url_for('static', filename='img/placeholder.svg') %}
+                    {% if books %}
+                        {% set columns = books|length if books|length in (3, 4, 5) else 4 %}
+                        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-{{ columns }} g-3 mb-4">
+                            {% for book in books %}
+                                <div class="col">
+                                    <a class="catalogue-preview text-decoration-none"
+                                       href="{{ url_for('catalogue.book_detail',
+                       goodreads_id=book.goodreads_id,
+                       source='profile') }}">
+                                        <!-- Book cover -->
+                                        <img src="{{ book.image or fallback }}"
+                                             alt=""
+                                             loading="lazy"
+                                             data-fallback="{{ fallback }}"
+                                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+                                        <!-- Book title -->
+                                        <strong title="{{ book.title }}">{{ book.title }}</strong>
+                                        <!-- Author -->
+                                        <span class="d-block text-secondary text-truncate"
+                                              title="{{ book.authors or 'Unknown author' }}">
+                                            {{ book.authors or 'Unknown author' }}
+                                        </span>
+                                    </a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-secondary mb-4">No favourite books selected yet.</p>
+                    {% endif %}
+                    <!-- Reading moods -->
+                    <h3>Genres and moods</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for item in moods %}
+                            <span class="profile-mood">{{ item.mood }}</span>
+                        {% else %}
+                            <span>No genres or moods selected yet.</span>
+                        {% endfor %}
+                    </div>
+                               </section>
+
+                <!-- Account settings -->
+
+                {% include "_account_settings.html" %}
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

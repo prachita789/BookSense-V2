@@ -1,271 +1,494 @@
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
+/* ========================================
+   BOOKSENSE DESIGN SYSTEM
+======================================== */
+
+:root {
+    --wine: #731f36;
+    --wine-dark: #551326;
+    --wine-light: #f4e5e9;
+
+    --ivory: #fcfaf4;
+    --paper: #fffefb;
+    --cream: #f5f0e7;
+
+    --ink: #241e1b;
+    --muted: #746b65;
+    --line: #e5ddd2;
+    --gold: #c58a19;
+
+    --font-heading: 'Libre Baskerville', Georgia, serif;
+    --font-body: 'Inter', Arial, sans-serif;
+
+    --radius: 10px;
+    --transition: 0.2s ease;
 }
 
-body{
-    font-family:'Inter',sans-serif;
-    background:#f8fafc;
-    color:#0f172a;
-    
+
+/* ========================================
+   GLOBAL STYLES
+======================================== */
+
+body.booksense {
+    margin: 0;
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
 }
 
-/* ========================= */
-/* NAVBAR */
-/* ========================= */
-
-.premium-navbar{
-    background:rgba(255,255,255,0.88);
-
-    backdrop-filter:blur(12px);
-
-    border-bottom:1px solid #e2e8f0;
-
-    padding:16px 0;
-
-    z-index:999;
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-heading);
 }
 
-.brand-logo{
-    font-size:28px;
-    font-weight:800;
-
-    color:#111827 !important;
-
-    text-decoration:none;
+a,
+button {
+    transition: color var(--transition),
+                background-color var(--transition),
+                border-color var(--transition);
 }
 
-.premium-link{
-    color:#475569 !important;
-
-    font-weight:600;
-
-    transition:.25s;
+:focus-visible {
+    outline: 3px solid var(--wine);
+    outline-offset: 4px;
 }
 
-.premium-link:hover{
-    color:#111827 !important;
+
+/* ========================================
+   NAVIGATION
+======================================== */
+
+.site-nav {
+    background: var(--ivory);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    z-index: 1030;
 }
 
-.btn-login{
-    border:1px solid #dbe2ea;
+.wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 
-    padding:10px 18px;
+    font-family: var(--font-heading);
+    font-size: 28px;
+    font-weight: 700;
 
-    border-radius:12px;
-
-    font-weight:600;
-
-    color:#111827 !important;
-
-    background:white;
-
-    transition:.25s;
+    color: var(--wine);
+    text-decoration: none;
+    letter-spacing: -1px;
 }
 
-.btn-login:hover{
-    background:#f1f5f9;
+.wordmark i {
+    font-size: 32px;
+    line-height: 1;
 }
 
-.btn-cta{
-    background:#111827;
-
-    color:white !important;
-
-    border-radius:12px;
-
-    padding:10px 20px;
-
-    font-weight:700;
-
-    transition:.25s;
+.wordmark:hover,
+.wordmark:focus {
+    color: var(--wine-dark);
 }
 
-.btn-cta:hover{
-    background:#1e293b;
+
+/* Navigation links */
+
+.site-nav .nav-link {
+    position: relative;
+
+    color: var(--ink);
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 400;
+
+    padding: 10px 12px;
 }
 
-.btn-logout{
-    background:#111827;
-
-    color:white !important;
-
-    border-radius:12px;
-
-    padding:10px 20px;
-
-    font-weight:700;
-
-    transition:.25s;
+.site-nav .nav-link:hover {
+    color: var(--wine);
 }
 
-.btn-logout:hover{
-    background:#1e293b;
+.site-nav .nav-link[aria-current="page"] {
+    color: var(--wine);
+    font-weight: 700;
 }
 
-.nav-user{
-    display:inline-flex;
-    align-items:center;
+.site-nav .nav-link[aria-current="page"]::after {
+    content: "";
 
-    background:#eef2ff;
+    position: absolute;
+    bottom: 2px;
+    left: 12px;
+    right: 12px;
 
-    color:#4338ca;
-
-    padding:10px 16px;
-
-    border-radius:999px;
-
-    font-size:14px;
-    font-weight:700;
+    height: 2px;
+    background: var(--wine);
+    border-radius: 2px;
 }
 
-/* ========================= */
-/* FLASH */
-/* ========================= */
 
-.flash-wrapper{
-    position:fixed;
+/* ========================================
+   BUTTONS
+======================================== */
 
-    top:90px;
-    right:24px;
+.btn-wine {
+    background: var(--wine);
+    color: white;
 
-    z-index:9999;
+    border: 1px solid var(--wine);
+    border-radius: var(--radius);
+
+    padding: 10px 20px;
+    font-weight: 600;
 }
 
-.custom-alert{
-    padding:16px 20px;
-
-    border-radius:16px;
-
-    color:white;
-
-    font-weight:600;
-
-    margin-bottom:14px;
-
-    min-width:280px;
-
-    box-shadow:0 10px 25px rgba(0,0,0,.12);
-
-    transition:.4s;
+.btn-wine:hover,
+.btn-wine:focus {
+    background: var(--wine-dark);
+    border-color: var(--wine-dark);
+    color: white;
 }
 
-.alert-success{
-    background:#10b981;
+
+/* ========================================
+   USER PROFILE
+======================================== */
+
+.account {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    color: var(--wine);
+    padding: 0;
+    border: none;
 }
 
-.alert-danger{
-    background:#ef4444;
+.account:hover {
+    color: var(--wine-dark);
 }
 
-.alert-warning{
-    background:#f59e0b;
+.account span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    background: var(--wine-light);
+    border-radius: 50%;
+
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--wine);
 }
 
-/* ========================= */
-/* MAIN */
-/* ========================= */
+.site-nav .dropdown-menu {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
 
-main{
-    min-height:70vh;
+    min-width: 200px;
+    padding: 10px;
+
+    box-shadow: 0 10px 30px rgba(60, 30, 20, 0.08);
 }
 
-/* ========================= */
-/* FOOTER */
-/* ========================= */
-
-.footer-section{
-    background:#0f172a;
-
-    color:white;
-
-    padding:70px 0 30px;
-
-    margin-top:80px;
+.site-nav .dropdown-item {
+    border-radius: 6px;
+    padding: 10px 14px;
 }
 
-.footer-brand{
-    font-size:30px;
-    font-weight:800;
-
-    margin-bottom:18px;
+.site-nav .dropdown-item:hover {
+    background: var(--wine-light);
+    color: var(--wine);
 }
 
-.footer-text{
-    color:#94a3b8;
+/* ========================================
+   BOOKSENSE — FLOATING NOTIFICATIONS
+======================================== */
 
-    line-height:1.8;
+.book-notices {
+    position: fixed;
 
-    max-width:420px;
+    bottom: 28px;
+    right: 28px;
+
+    width: min(350px, calc(100% - 32px));
+
+    display: grid;
+    gap: 12px;
+
+    z-index: 1035;
+    pointer-events: none;
 }
 
-.footer-heading{
-    font-size:18px;
-    font-weight:700;
 
-    margin-bottom:18px;
+/* Notification card */
+
+.book-notices .alert {
+    --notice-color: #426580;
+
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 14px;
+
+    min-height: 72px;
+
+    margin: 0;
+    padding: 12px 10px 12px 18px;
+
+    background: var(--paper);
+    color: var(--ink);
+
+    border: 1px solid var(--line);
+    border-radius: 14px;
+
+    box-shadow:
+        0 8px 30px rgba(45, 30, 20, 0.12),
+        0 2px 6px rgba(45, 30, 20, 0.05);
+
+    pointer-events: auto;
 }
 
-.footer-links{
-    display:flex;
-    flex-direction:column;
-    gap:14px;
+
+/* Notification colours */
+
+.book-notices .alert-success {
+    --notice-color: #397653;
 }
 
-.footer-links a{
-    color:#cbd5e1;
-
-    text-decoration:none;
-
-    transition:.25s;
+.book-notices .alert-danger {
+    --notice-color: var(--wine);
 }
 
-.footer-links a:hover{
-    color:white;
+.book-notices .alert-warning {
+    --notice-color: #a66b16;
 }
 
-.footer-bottom{
-    border-top:1px solid rgba(255,255,255,.08);
-
-    margin-top:50px;
-    padding-top:24px;
-
-    display:flex;
-    justify-content:space-between;
-    flex-wrap:wrap;
-
-    gap:10px;
-
-    color:#94a3b8;
-
-    font-size:14px;
+.book-notices .alert-info {
+    --notice-color: #426580;
 }
 
-/* ========================= */
-/* MOBILE */
-/* ========================= */
 
-@media(max-width:991px){
+/* Bookmark ribbon */
 
-    .navbar-nav{
-        margin-top:20px;
+.notice-ribbon {
+    display: grid;
+    place-items: center;
+    align-self: start;
+
+    width: 30px;
+    height: 44px;
+
+    margin-top: -12px;
+    padding-bottom: 7px;
+
+    background: var(--notice-color);
+    color: white;
+
+    font-size: 18px;
+
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 100%,
+        50% 80%,
+        0 100%
+    );
+}
+
+
+/* Message */
+
+.book-notices .alert span {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Close button */
+
+.book-notices .btn-close {
+    width: 32px;
+    height: 32px;
+
+    padding: 0;
+
+    background-size: 11px;
+    border-radius: 50%;
+
+    opacity: 0.55;
+
+    transition:
+        opacity 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.book-notices .btn-close:hover {
+    background-color: var(--cream);
+    opacity: 1;
+}
+
+
+/* Entrance animation */
+
+@keyframes notice-arrive {
+
+    from {
+        opacity: 0;
+        transform: translateY(18px);
     }
 
-    .btn-login,
-    .btn-cta,
-    .btn-logout{
-        width:100%;
-        margin-top:10px;
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 
-    .nav-user{
-        margin-top:10px;
-        justify-content:center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .book-notices .flash-message {
+        animation: notice-arrive 0.35s ease-out;
     }
 
-    .footer-bottom{
-        flex-direction:column;
+    .book-notices .alert.fade {
+        transition: opacity 0.3s ease;
     }
 
+}
+
+
+/* Mobile notifications */
+
+@media (max-width: 575px) {
+
+    .book-notices {
+        left: 0;
+        right: 0;
+
+        bottom: calc(18px + env(safe-area-inset-bottom));
+
+        margin-inline: auto;
+    }
+
+    .book-notices .alert {
+        min-height: 66px;
+        gap: 12px;
+    }
+
+    .book-notices .alert span {
+        font-size: 13px;
+    }
+
+    .notice-ribbon {
+        height: 40px;
+    }
+
+}
+
+
+/* ========================================
+   FOOTER
+======================================== */
+
+.site-footer {
+    background: var(--cream);
+    border-top: 1px solid var(--line);
+
+    padding: 42px 0;
+    margin-top: 70px;
+}
+
+.site-footer .wordmark {
+    font-size: 23px;
+}
+
+.site-footer .wordmark i {
+    font-size: 26px;
+}
+
+.site-footer nav a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.site-footer nav a:hover {
+    color: var(--wine);
+    text-decoration: underline;
+}
+
+.site-footer small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+
+/* ========================================
+   MOBILE NAVIGATION
+======================================== */
+
+@media (max-width: 991px) {
+
+    .site-nav {
+        padding: 14px 0;
+    }
+
+    .wordmark {
+        font-size: 24px;
+    }
+
+    .wordmark i {
+        font-size: 28px;
+    }
+
+    .site-nav .navbar-nav {
+        padding: 16px 0 8px;
+    }
+
+    .site-nav .nav-link {
+        padding: 12px 0;
+    }
+
+    .site-nav .nav-link[aria-current="page"]::after {
+        display: none;
+    }
+
+    .site-nav .navbar-toggler {
+        border: 1px solid var(--line);
+    }
+
+    .site-footer {
+        margin-top: 48px;
+        padding: 32px 0;
+    }
+
+    .site-footer .container {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+    .site-footer nav {
+        width: 100%;
+    }
+
+}
+
+/* Tablet layout */
+@media (min-width: 576px) and (max-width: 991px) {
+    .container {
+        max-width: 100%;
+        padding-left: 24px;
+        padding-right: 24px;
+    }
 }

@@ -1,254 +1,181 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}BookSense - Smart Book Recommendations{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/home.css') }}">
 {% endblock %}
 {% block content %}
-
-<!-- HERO -->
-<section class="py-5" style="background:linear-gradient(135deg,#111827,#16213e,#0f3460); color:white;">
-
-    <div class="container py-5 text-center">
-
-        <span class="badge rounded-pill px-3 py-2 mb-4" style="background:rgba(255,255,255,.12);">
-            Personalized Book Discovery
-        </span>
-
-        <h1 class="display-4 fw-bold mb-3">
-            Find Books You'll Actually Enjoy
-        </h1>
-
-        <p class="lead mx-auto mb-4" style="max-width:760px; color:#d1d5db;">
-            BookSense uses ratings, preferences, mood, and intelligent
-            recommendations to help you discover your next favorite book faster.
-        </p>
-
-        <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 mb-4">
-
-            <a href="/register" class="btn btn-lg px-5 py-3 fw-bold"
-                style="background:#6C63FF; color:white; border-radius:50px;">
-                Get Started Free
-            </a>
-
-            <a href="/browse" class="btn btn-lg btn-outline-light px-5 py-3" style="border-radius:50px;">
-                Browse Collection
-            </a>
-
-        </div>
-
-        <small style="color:#9ca3af;">
-            Thousands of books · Smart recommendations · Built for modern readers
-        </small>
-
-    </div>
-</section>
-
-
-<section class="popular-section">
-
-    <div class="container">
-
-        <div class="section-header">
-
-            <span class="section-tag">
-                IN THE SPOTLIGHT
-            </span>
-
-            <h2>
-                Popular Picks
-            </h2>
-
-            <p>
-                Discover some of the most widely rated books.
-            </p>
-
-        </div>
-
-        <div class="recommendation-wrapper">
-
-            <!-- LEFT -->
-            <button class="recommend-nav left" onclick="scrollShelf(-1)">
-
-                <i class="bi bi-arrow-left"></i>
-
-            </button>
-
-            <!-- CAROUSEL -->
-            <div class="recommendation-carousel" id="popularShelf">
-
-                {% for book in popular_books %}
-
-                <a href="{{ url_for('catalogue.book_detail', goodreads_id=book.goodreads_id) }}" class="recommend-card">
-
-                    <!-- COVER -->
-                    <div class="recommend-cover-wrap">
-
-                        {% if book.cover_url %}
-
-                        <img src="{{ book.cover_url }}" class="recommend-cover" alt="{{ book.clean_title }}"
-                            data-fallback="{{ url_for('static', filename='img/placeholder.svg') }}"
-                            onerror="this.onerror=null; this.src=this.dataset.fallback;">
-
-                        {% else %}
-
-                        <div class="recommend-fallback">
-                            {{ book.clean_title[:18] }}
-                        </div>
-
-                        {% endif %}
-
-                    </div>
-
-                    <!-- CONTENT -->
-                    <div class="recommend-content">
-
-                        <span class="genre-pill">
-                            {{ book.display_genre }}
-                        </span>
-
-                        <h4>
-                            {{ book.clean_title }}
-                        </h4>
-
-                        <p class="recommend-author">
-                            {{ book.author }}
-                        </p>
-
-                        <div class="recommend-footer">
-
-                            <div class="recommend-rating">
-                                ⭐ {{ "%.1f"|format(book.avg_rating or 0) }}
-                                <span>
-                                    · {{ "{:,}".format(book.ratings_count or 0) }} ratings
-                                </span>
-                            </div>
-
-                            <span class="recommend-link">
-                                Details →
-                            </span>
-
-                        </div>
-
-                    </div>
-
+    <!-- HERO -->
+    <section class="reading-hero">
+        <div class="container">
+            <div class="hero-copy">
+                <h1>
+                    Find your <em>next&nbsp;read</em>
+                </h1>
+                <p>
+                    Explore {{ "{:,}".format(book_count) }} books
+                    by title, author, or mood.
+                </p>
+                <!-- Book search -->
+                <form class="hero-search"
+                      action="{{ url_for('catalogue.browse') }}"
+                      method="get"
+                      role="search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search"
+                           name="q"
+                           placeholder="Title or author"
+                           aria-label="Search by title or author">
+                    <button class="btn btn-wine" type="submit">Search</button>
+                </form>
+                <!-- AI Book Finder -->
+                <a class="finder-note d-inline-flex text-decoration-none"
+                   href="{{ url_for('catalogue.browse', finder='') }}">
+                    <i class="bi bi-stars" aria-hidden="true"></i>
+                    AI Book Finder
+                    <span aria-hidden="true">→</span>
                 </a>
-
-                {% endfor %}
-
             </div>
-
-            <!-- RIGHT -->
-            <button class="recommend-nav right" onclick="scrollShelf(1)">
-
-                <i class="bi bi-arrow-right"></i>
-
-            </button>
-
         </div>
-
-    </div>
-
-</section>
-
-<!-- WHY SECTION -->
-<section class="py-5 bg-white">
-    <div class="container">
-
-        <div class="text-center mb-5">
-            <h2 class="fw-bold mb-3">
-                Why Readers Choose BookSense
-            </h2>
-
-            <p class="text-muted fs-5">
-                Designed to remove guesswork from choosing what to read next.
-            </p>
-        </div>
-
-        <div class="row g-4">
-
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
-
-                    <small class="fw-bold text-primary mb-2">01</small>
-
-                    <h4 class="fw-bold mb-3">
-                        Personalized Recommendations
-                    </h4>
-
-                    <p class="text-muted mb-0">
-                        Receive book suggestions based on your interests,
-                        favorite genres, and reading behavior.
-                    </p>
-
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
-
-                    <small class="fw-bold text-primary mb-2">02</small>
-
-                    <h4 class="fw-bold mb-3">
-                        Mood-Based Discovery
-                    </h4>
-
-                    <p class="text-muted mb-0">
-                        Choose how you feel today and explore books
-                        that match your mood and mindset.
-                    </p>
-
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm rounded-4 h-100 p-4">
-
-                    <small class="fw-bold text-primary mb-2">03</small>
-
-                    <h4 class="fw-bold mb-3">
-                        Smarter Book Decisions
-                    </h4>
-
-                    <p class="text-muted mb-0">
-                        Compare ratings, genres and reading times before
-                        investing time in your next read.
-                    </p>
-
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-
-<!-- CTA -->
-<section class="py-5">
-    <div class="container">
-
-        <div class="rounded-4 shadow-sm text-center p-5" style="background:linear-gradient(135deg,#eef2ff,#ffffff);">
-
-            <h2 class="fw-bold mb-3">
-                Stop Searching. Start Reading Smarter.
-            </h2>
-
-            <p class="text-muted mb-4 fs-5">
-                Join BookSense and discover books that fit your taste.
-            </p>
-
-            <a href="/register" class="btn btn-lg px-5 py-3 fw-bold"
-                style="background:#6C63FF; color:white; border-radius:50px;">
-                Create Free Account
+        <!-- Landscape illustration -->
+        <img class="hero-landscape"
+             src="{{ url_for('static', filename='img/reading-landscape.webp') }}"
+             alt=""
+             fetchpriority="high">
+    </section>
+    <!-- EXPLORE BY MOOD -->
+    <nav class="container mood-strip" aria-label="Explore by mood">
+        <h2>Explore by mood</h2>
+        {% for label, icon in [
+            ('Adventurous', 'compass'),
+            ('Romantic', 'heart'),
+            ('Dark', 'moon'),
+            ('Lighthearted', 'sun'),
+            ('Thoughtful', 'feather')
+        ] %}
+            <a class="mood-choice"
+   href="{{ url_for('mood.mood',
+                    mood=label,
+                    _anchor='mood-results') }}">
+                <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+                {{ label }}
             </a>
-
+        {% endfor %}
+        <a class="all-moods" href="{{ url_for('mood.mood') }}">All moods →</a>
+    </nav>
+    <!-- POPULAR PICKS -->
+    <section class="container picks" aria-labelledby="picksTitle">
+        <!-- Section heading -->
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 id="picksTitle" class="me-auto mb-0">Popular Picks</h2>
+            <a class="view-picks"
+               href="{{ url_for('catalogue.browse', sort='popular') }}">View all →</a>
+            <button id="prevPick"
+                    aria-label="Previous books"
+                    aria-controls="popularShelf"
+                    disabled>
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <button id="nextPick" aria-label="Next books" aria-controls="popularShelf">
+                <i class="bi bi-arrow-right"></i>
+            </button>
         </div>
-
-    </div>
-</section>
-
+        <!-- Bookshelf -->
+        {% set fallback = url_for('static',
+            filename='img/placeholder.svg') %}
+        <div id="popularShelf">
+            {% for book in popular_books %}
+                <article class="pick">
+                    <!-- Book details -->
+                    <a class="pick-link"
+                       href="{{ url_for('catalogue.book_detail',
+                    goodreads_id=book.goodreads_id,
+                    source='home') }}">
+                        <img src="{{ book.cover_url or fallback }}"
+                             alt=""
+                             loading="lazy"
+                             data-fallback="{{ fallback }}"
+                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+                        <strong>{{ book.clean_title }}</strong>
+                        <span>{{ book.author }}</span>
+                        <div>
+                            <i class="bi bi-star-fill"></i>
+                            {{ "%.1f"|format(book.avg_rating) }}
+                        </div>
+                    </a>
+                    <!-- Guest bookmark -->
+                    {% if not session.get("user_id") %}
+                        <a class="pick-save"
+                           href="{{ url_for('auth.login') }}"
+                           aria-label="Log in to save {{ book.clean_title }}">
+                            <i class="bi bi-bookmark"></i>
+                        </a>
+                        <!-- Already saved -->
+                    {% elif book.saved %}
+                        <a class="pick-save"
+                           href="{{ url_for('wishlist.wishlist') }}"
+                           aria-label="View {{ book.clean_title }} in wishlist">
+                            <i class="bi bi-bookmark-fill"></i>
+                        </a>
+                        <!-- Save to wishlist -->
+                    {% else %}
+                        <form method="post"
+                              action="{{ url_for('wishlist.change',
+                goodreads_id=book.goodreads_id) }}">
+                            <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                            <button class="pick-save"
+                                    name="action"
+                                    value="save"
+                                    aria-label="Save {{ book.clean_title }} to wishlist">
+                                <i class="bi bi-bookmark"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p>No books available yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+    <!-- Guest introduction -->
+    {% if not session.get("user_id") %}
+        <section class="container home-benefits" aria-labelledby="benefitsTitle">
+            <h2 id="benefitsTitle">Why BookSense?</h2>
+            <div class="benefits-grid">
+                <div class="benefit-item">
+                    <i class="bi bi-compass" aria-hidden="true"></i>
+                    <h3>Personalized recommendations</h3>
+                    <p>
+                        Discover books based on your interests,
+                        favourite genres and ratings.
+                    </p>
+                </div>
+                <div class="benefit-item">
+                    <i class="bi bi-heart" aria-hidden="true"></i>
+                    <h3>Discover by mood</h3>
+                    <p>
+                        From lighthearted stories to gripping adventures,
+                        find a book that suits your mood.
+                    </p>
+                </div>
+                <div class="benefit-item">
+                    <i class="bi bi-bookmark" aria-hidden="true"></i>
+                    <h3>Your reading journey</h3>
+                    <p>
+                        Save books to your wishlist, track your reading
+                        status and rate what you've read.
+                    </p>
+                </div>
+            </div>
+        </section>
+        <!-- Guest registration -->
+        <section class="container home-signup text-center pt-5">
+            <h2 class="h4">Make BookSense yours</h2>
+            <p>Save books, track your reading and get personal recommendations.</p>
+            <a class="btn btn-wine" href="{{ url_for('auth.register') }}">Create a free account</a>
+        </section>
+    {% endif %}
 {% endblock %}
-
-
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

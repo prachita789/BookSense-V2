@@ -1,0 +1,863 @@
+/* ========================================
+   BOOKSENSE — BROWSE BOOKS
+======================================== */
+
+.catalogue {
+    color: var(--ink);
+    padding-bottom: 40px;
+}
+
+.catalogue .border-bottom {
+    border-color: var(--line) !important;
+}
+
+
+/* ========================================
+   PAGE HEADING
+======================================== */
+
+.catalogue header {
+    padding-top: 12px;
+}
+
+.catalogue h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(30px, 3.2vw, 44px);
+    font-weight: 700;
+
+    color: var(--ink);
+    letter-spacing: -1.5px;
+
+    margin-bottom: 0;
+}
+
+.catalogue h1 em {
+    color: var(--wine);
+    font-weight: 400;
+}
+
+
+/* ========================================
+   SEARCH BAR
+======================================== */
+
+.catalogue-search {
+    background: var(--paper);
+
+    border: 1px solid #b8afa5;
+    border-radius: var(--radius);
+
+    padding: 5px 5px 5px 18px;
+
+    box-shadow: 0 3px 10px rgba(45, 28, 18, 0.04);
+
+    transition: border-color var(--transition),
+                box-shadow var(--transition);
+}
+
+.catalogue-search:focus-within {
+    border-color: var(--wine);
+
+    box-shadow: 0 0 0 3px rgba(115, 31, 54, 0.09);
+}
+
+.catalogue-search > i {
+    font-size: 19px;
+    color: var(--ink);
+    flex-shrink: 0;
+}
+
+.catalogue-search input {
+    flex: 1;
+    min-width: 0;
+
+    background: transparent;
+    border: none;
+
+    padding: 9px 8px;
+
+    font-size: 16px;
+    color: var(--ink);
+}
+
+.catalogue-search input:focus {
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+}
+
+.catalogue-search input::placeholder {
+    color: var(--muted);
+}
+
+.catalogue-search .btn-wine {
+    padding: 10px 28px;
+    border-radius: 7px;
+    flex-shrink: 0;
+}
+
+
+/* ========================================
+   FILTER SIDEBAR
+======================================== */
+
+#bookFilters {
+    color: var(--ink);
+}
+
+#filterTitle {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    color: var(--ink);
+}
+
+#filterTitle i {
+    color: var(--wine);
+    font-size: 20px;
+    margin-right: 6px;
+}
+
+#bookFilters a {
+    color: var(--wine);
+
+    font-size: 14px;
+    font-weight: 500;
+
+    text-underline-offset: 4px;
+    white-space: nowrap;
+}
+
+#bookFilters a:hover {
+    color: var(--wine-dark);
+}
+
+#bookFilters label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+#bookFilters .offcanvas-body > label {
+    margin-bottom: 24px !important;
+}
+
+#bookFilters .offcanvas-body > div:first-child {
+    margin-bottom: 28px !important;
+}
+
+#bookFilters .form-select,
+#bookFilters .form-control,
+#bookSort {
+    background-color: var(--paper);
+
+    border: 1px solid #c8bfb5;
+    border-radius: 8px;
+
+    min-height: 44px;
+
+    color: var(--ink);
+
+    font-size: 15px;
+    font-weight: 400;
+}
+
+#bookFilters .form-select:focus,
+#bookFilters .form-control:focus,
+#bookSort:focus {
+    border-color: var(--wine);
+    box-shadow: 0 0 0 3px rgba(115, 31, 54, 0.09);
+}
+
+#bookFilters .form-control::placeholder {
+    color: var(--muted);
+}
+
+#bookFilters .btn-wine {
+    min-height: 46px;
+
+    margin-top: 4px;
+
+    font-size: 16px;
+    font-weight: 600;
+}
+
+
+/* Desktop filter layout */
+
+@media (min-width: 992px) {
+
+    .catalogue .col-lg-3 {
+        border-right: 1px solid var(--line);
+        padding-right: 24px;
+    }
+
+    .catalogue .col-lg-9 {
+        padding-left: 24px;
+    }
+
+    #bookFilters {
+        position: sticky;
+        top: 110px;
+
+        max-height: calc(100vh - 130px);
+        overflow-y: auto;
+
+        scrollbar-width: thin;
+    }
+
+}
+
+
+/* ========================================
+   RESULTS TOOLBAR
+======================================== */
+
+.catalogue-toolbar {
+    min-height: 44px;
+}
+
+#resultCount {
+    font-family: var(--font-heading);
+    font-size: 22px;
+
+    color: var(--ink);
+    letter-spacing: -0.4px;
+}
+
+.catalogue-toolbar label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+
+    margin-right: 6px;
+}
+
+#bookSort {
+    min-width: 165px;
+    cursor: pointer;
+}
+
+.catalogue-toolbar .btn-outline-dark {
+    border-color: #b8afa5;
+    border-radius: 8px;
+
+    background: var(--paper);
+    color: var(--ink);
+
+    min-height: 44px;
+    padding: 9px 16px;
+
+    font-weight: 500;
+}
+
+.catalogue-toolbar .btn-outline-dark i {
+    color: var(--wine);
+    margin-right: 6px;
+}
+
+.catalogue-toolbar .btn-outline-dark:hover {
+    background: var(--wine-light);
+    border-color: var(--wine);
+}
+
+
+/* ========================================
+   BOOK COLLECTION
+======================================== */
+
+.catalogue article {
+    min-width: 0;
+}
+
+.catalogue-preview {
+    display: block;
+
+    background: transparent;
+    color: var(--ink);
+
+    border-radius: 5px;
+
+    font-family: var(--font-body);
+}
+
+.catalogue-preview:hover,
+.catalogue-preview:active {
+    color: var(--ink);
+    background: transparent;
+}
+
+.catalogue-preview img {
+    display: block;
+
+    width: 100%;
+    aspect-ratio: 2 / 3;
+
+    object-fit: cover;
+
+    background: var(--cream);
+
+    border-radius: 5px !important;
+
+    box-shadow:
+        0 3px 6px rgba(48, 29, 18, 0.09),
+        0 6px 14px rgba(48, 29, 18, 0.08);
+
+    transition: transform 0.25s ease,
+                box-shadow 0.25s ease;
+}
+
+
+/* Book title */
+
+.catalogue-preview strong {
+    display: -webkit-box !important;
+
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+
+    overflow: hidden;
+    overflow-wrap: anywhere;
+
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 16px;
+
+    line-height: 1.35;
+    min-height: 2.7em;
+
+    color: var(--ink);
+
+    margin-top: 14px;
+    margin-bottom: 5px;
+
+    transition: color var(--transition);
+}
+
+
+/* Author */
+
+.catalogue-preview .text-secondary {
+    color: var(--muted) !important;
+
+    font-size: 14px;
+    font-weight: 400;
+
+    margin-bottom: 8px;
+}
+
+
+/* Rating */
+
+.catalogue-rating {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    color: var(--ink);
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.catalogue-rating .bi-star-fill {
+    color: var(--gold) !important;
+    font-size: 15px;
+}
+
+
+/* Book hover effect */
+
+@media (hover: hover) {
+
+    .catalogue-preview:hover img {
+        transform: translateY(-4px);
+
+        box-shadow:
+            0 6px 12px rgba(48, 29, 18, 0.13),
+            0 12px 22px rgba(48, 29, 18, 0.12);
+    }
+
+    .catalogue-preview:hover strong {
+        color: var(--wine);
+    }
+
+}
+
+
+/* ========================================
+   WISHLIST BOOKMARK
+======================================== */
+
+.catalogue-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 44px;
+
+    padding: 0;
+
+    border: none;
+    border-radius: 0 0 7px 7px;
+
+    background: var(--ivory);
+    color: var(--wine);
+
+    font-size: 19px;
+    text-decoration: none;
+
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.catalogue-save:hover,
+.catalogue-save:active {
+    background: var(--wine) !important;
+    color: white !important;
+}
+
+.catalogue-save:focus-visible,
+.catalogue-preview:focus-visible {
+    outline: 3px solid var(--wine);
+    outline-offset: 3px;
+}
+
+
+/* ========================================
+   BOOK PREVIEW MODAL
+======================================== */
+
+.catalogue .modal-content {
+    background: var(--ivory);
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+
+    box-shadow: 0 16px 50px rgba(36, 30, 27, 0.18);
+}
+
+.catalogue .modal-header {
+    border-bottom: 1px solid var(--line);
+    padding: 24px;
+}
+
+.catalogue .modal-title {
+    font-family: var(--font-heading);
+    font-size: 23px;
+    font-weight: 700;
+
+    line-height: 1.4;
+    color: var(--wine);
+}
+
+.catalogue .modal-body {
+    padding: 24px;
+
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--ink);
+}
+
+.catalogue .modal-body p:first-child {
+    font-weight: 600;
+}
+
+.catalogue .modal-footer {
+    border-top: 1px solid var(--line);
+    padding: 16px 24px;
+}
+
+
+/* ========================================
+   PAGINATION
+======================================== */
+
+.catalogue-pagination {
+    align-items: center;
+    flex-wrap: wrap;
+
+    padding-top: 28px;
+
+    border-top: 1px solid var(--line);
+}
+
+.catalogue-pagination a {
+    color: var(--wine);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    text-decoration: none;
+
+    padding: 8px 14px;
+
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.catalogue-pagination a:hover {
+    background: var(--wine);
+    color: white;
+}
+
+.catalogue-pagination span {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+
+/* ========================================
+   TABLET AND MOBILE FILTER PANEL
+======================================== */
+
+@media (max-width: 991.98px) {
+
+    .catalogue header {
+        padding-top: 4px;
+    }
+
+    .catalogue h1 {
+        font-size: 34px;
+    }
+
+    #bookFilters {
+        background: var(--ivory);
+
+        border: none;
+        border-radius: 22px 22px 0 0;
+
+        box-shadow: 0 -8px 30px rgba(36, 30, 27, 0.12);
+    }
+
+    #bookFilters .offcanvas-body {
+        padding: 24px;
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+
+    #bookFilters .offcanvas-body::before {
+        content: "";
+
+        display: block;
+
+        width: 45px;
+        height: 4px;
+
+        background: #c8bfb5;
+        border-radius: 10px;
+
+        margin: 0 auto 24px;
+    }
+
+    #resultCount {
+        margin-top: 12px;
+        font-size: 20px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 575.98px) {
+
+    .catalogue h1 {
+        font-size: 30px;
+        letter-spacing: -1px;
+    }
+
+    .catalogue-search {
+        padding: 4px 4px 4px 12px;
+    }
+
+    .catalogue-search > i {
+        font-size: 17px;
+    }
+
+    .catalogue-search input {
+        font-size: 16px;
+        padding: 8px 2px;
+    }
+
+    .catalogue-search .btn-wine {
+        padding: 10px 15px;
+        font-size: 14px;
+    }
+
+    #bookSort {
+        min-width: 145px;
+        font-size: 14px;
+    }
+
+    .catalogue-toolbar .btn-outline-dark {
+        font-size: 14px;
+    }
+
+    .catalogue-preview strong {
+        font-size: 14px;
+        margin-top: 12px;
+    }
+
+    .catalogue-preview .text-secondary {
+        font-size: 13px;
+    }
+
+    .catalogue-rating {
+        font-size: 14px;
+    }
+
+    .catalogue-save {
+        width: 32px;
+        height: 40px;
+        font-size: 17px;
+    }
+
+    .catalogue-pagination {
+        gap: 8px !important;
+    }
+
+    .catalogue-pagination a {
+        padding: 7px 10px;
+        font-size: 13px;
+    }
+
+    .catalogue-pagination span {
+        font-size: 13px;
+    }
+
+}
+
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .catalogue-preview img {
+        transition: none;
+    }
+
+    .catalogue-preview:hover img {
+        transform: none;
+    }
+
+}
+
+/* ========================================
+   COMPACT BOOK PREVIEW
+======================================== */
+
+.catalogue .modal-dialog {
+    max-width: 620px;
+}
+
+.catalogue .modal-body {
+    padding: 28px;
+}
+
+.preview-cover {
+    width: 120px;
+    aspect-ratio: 2 / 3;
+
+    flex-shrink: 0;
+    object-fit: cover;
+
+    border-radius: 5px;
+
+    box-shadow:
+        0 4px 10px rgba(48, 29, 18, 0.12),
+        0 8px 18px rgba(48, 29, 18, 0.08);
+}
+
+.catalogue .modal-body .flex-grow-1 {
+    min-width: 0;
+}
+
+.catalogue .modal-title {
+    font-size: 24px;
+    line-height: 1.4;
+
+    color: var(--wine);
+}
+
+.catalogue .modal-body .my-2 {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.preview-genre {
+    display: inline-block;
+
+    padding: 5px 13px;
+
+    background: var(--wine-light);
+    color: var(--wine);
+
+    border-radius: 20px;
+
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.catalogue .modal-body > p {
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.catalogue .modal-footer {
+    padding: 16px 24px;
+}
+
+
+/* Mobile preview */
+
+@media (max-width: 575.98px) {
+
+    .catalogue .modal-body {
+        padding: 18px;
+    }
+
+    .preview-cover {
+        width: 82px;
+    }
+
+    .catalogue .modal-title {
+        font-size: 18px;
+    }
+
+    .catalogue .modal-body .my-2 {
+        font-size: 14px;
+    }
+
+    .preview-genre {
+        font-size: 12px;
+        padding: 4px 10px;
+    }
+
+    .catalogue .modal-body > p {
+        font-size: 14px;
+    }
+
+    .catalogue .modal-footer .btn-wine {
+        width: 100%;
+    }
+
+}
+/* ========================================
+   AI BOOK FINDER
+======================================== */
+
+.finder-tabs {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.finder-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px 4px 15px;
+
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+
+    border-bottom: 2px solid transparent;
+}
+
+.finder-tabs a[aria-current="page"] {
+    color: var(--wine);
+    border-bottom-color: var(--wine);
+    font-weight: 600;
+}
+
+.finder-tabs a:hover {
+    color: var(--wine);
+}
+
+.finder-tabs i {
+    font-size: 19px;
+}
+
+
+/* Finder search section */
+
+.catalogue .finder-header {
+    padding: 30px;
+
+    background: var(--cream);
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.finder-header p {
+    color: var(--muted);
+
+    margin-top: 12px;
+    margin-bottom: 22px;
+}
+
+.finder-header .catalogue-search {
+    max-width: 900px;
+}
+
+.finder-header .catalogue-search > i {
+    color: var(--wine);
+    font-size: 22px;
+}
+
+
+
+
+/* Mobile */
+
+@media (max-width: 575px) {
+
+    .finder-tabs {
+        gap: 22px;
+        margin-bottom: 18px;
+    }
+
+    .finder-tabs a {
+        font-size: 14px;
+    }
+
+    .catalogue .finder-header {
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .finder-header p {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .finder-header .catalogue-search {
+        padding-left: 10px;
+    }
+
+    .finder-header .catalogue-search > i {
+        display: none;
+    }
+
+    .finder-header .btn-wine {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+}
+/* Preserve complete recommendation covers */
+
+.reader-dashboard .catalogue-preview img,
+#mood-results .catalogue-preview img {
+    object-fit: contain;
+    background: var(--cream);
+}

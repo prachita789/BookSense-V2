@@ -180,12 +180,37 @@ class BookRecommender:
 
             text = text.replace(rating[0], " ")
 
-        # Identify requested genre
-        genre = re.search(
-            r"\b(science fiction|historical fiction|fantasy|mystery|"
-            r"romance|thriller|horror|adventure|biography|history)\b",
-            text,
+        # Identify supported genres
+        genre_pattern = (
+            r"\b(?:science fiction|historical fiction|fantasy|mystery|"
+            r"romance|thriller|horror|adventure|biography|history)\b"
         )
+
+        text = text.replace("\u2019", "'")
+
+        # Detect excluded genres
+        negative = re.compile(
+            r"\b(?:no|not|without|avoid|except|exclude|"
+            r"don't want|do not want)\s+(?:any\s+)?"
+            rf"{genre_pattern}(?:\s+(?:or|and|nor)\s+{genre_pattern})*"
+        )
+
+        excluded_genres = [
+            tag
+            for phrase in negative.findall(text)
+            for tag in re.findall(genre_pattern, phrase)
+        ]
+
+        if excluded_genres:
+            mask = np.isin(self.genre_names, excluded_genres)
+
+            allowed &= (
+                self.genres @ mask.astype(np.float32)
+            ) == 0
+
+            text = negative.sub(" ", text)
+
+        genre = re.search(genre_pattern, text)
 
         # Apply genre filter
         if genre:
@@ -415,7 +440,7 @@ class BookRecommender:
 
         # Handle genre-only requests
         elif (
-            (genre or count_match or wants_novel)
+            (genre or count_match or wants_novel or pages or rating or excluded_genres)
             and not self.vectorizer.build_analyzer()(text)
         ):
 

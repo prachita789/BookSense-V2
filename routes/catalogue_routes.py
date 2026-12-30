@@ -60,7 +60,7 @@ def find_books(args, *, preview=False):
 
     # Maximum pages
     if pages:
-        where.append("pages <= %s")
+        where.append("pages BETWEEN 1 AND %s")
         params.append(pages)
 
     # Build database query
@@ -77,6 +77,8 @@ def find_books(args, *, preview=False):
         cur.execute("SELECT COUNT(*) AS total" + sql, params)
 
         total = cur.fetchone()["total"]
+        total_pages = (total + size - 1) // size
+        page = max(1, min(page, total_pages))
 
         order = {
             "title": "title ASC",
@@ -120,7 +122,7 @@ def find_books(args, *, preview=False):
         "books": books,
         "total": total,
         "page": page,
-        "total_pages": (total + size - 1) // size,
+        "total_pages": total_pages,
     }
 
 

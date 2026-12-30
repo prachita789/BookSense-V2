@@ -479,19 +479,58 @@ class BookRecommender:
             scores += 0.7 * similarity(self.text)
             scores += 0.3 * similarity(self.genres)
 
-        # Apply reading mood preferences
-        tags = {m.strip().lower() for m in moods}
+        # Match preferences using the Mood Filter's genre groups
+        from ml.mood_recommender import MOOD_GENRES
 
-        if "thoughtful" in tags:
-            tags.update({"philosophy", "literary fiction", "psychology"})
+        groups = []
 
-        mask = np.isin(self.genre_names, list(tags))
+        for mood in sorted(set(moods)):
+            name = mood.strip().title()
+            tags = {name.lower()}
 
-        if mask.any():
-            scores += 0.15 * (self.genres @ mask.astype(np.float32))
+            tags.update(
+                g.lower() for g in MOOD_GENRES.get(name, ())
+            )
+
+            mask = np.isin(self.genre_names, list(tags))
+
+            if mask.any():
+                groups.append(mask)
+
+        if not groups:
+            return self._rank(scores, excluded, limit)
+
+        combined = np.logical_or.reduce(groups)
+
+        scores += 0.15 * (
+            self.genres @ combined.astype(np.float32)
+        )
+
+        # Promote the best eligible match for each preference
+        if 1 < len(groups) <= limit:
+
+            leaders = set()
+
+            for mask in groups:
+
+                strength = self.genres @ mask.astype(np.float32)
+
+                matches = np.where(
+                    strength > 0,
+                    scores,
+                    0.0
+                )
+
+                leaders.update(
+                    self._rank(matches, excluded, 1)
+                )
+
+            bonus = scores.max() + 1.0
+
+            for gid in leaders:
+                scores[self.lookup[gid]] += bonus
 
         return self._rank(scores, excluded, limit)
-
     def _rank(self, scores, excluded, limit):
 
         if limit <= 0:

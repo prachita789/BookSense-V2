@@ -9,6 +9,38 @@
     let current = root.dataset.initial;
     let finish = () => {};
 
+    // Validate registration password before submission
+    const password = document.getElementById("register-password");
+
+    password.addEventListener("input", () => {
+        password.setCustomValidity("");
+    });
+
+    password.form.addEventListener("submit", event => {
+        const value = password.value;
+        const length = Array.from(value).length;
+
+        let error = "";
+
+        if (length < 8 || length > 20) {
+            error = "Use 8 to 20 characters.";
+        } else if (/[\p{White_Space}\x1c-\x1f]/u.test(value)) {
+            error = "Spaces are not allowed.";
+        } else if (
+            !/\p{Lu}/u.test(value) ||
+            !/\p{Nd}/u.test(value) ||
+            !/[\p{P}\p{S}]/u.test(value)
+        ) {
+            error = "Include an uppercase letter, a number and a special character.";
+        }
+
+        if (error) {
+            event.preventDefault();
+            password.setCustomValidity(error);
+            password.reportValidity();
+        }
+    });
+
     function setPasswordVisible(button, visible) {
         const input = document.getElementById(button.getAttribute("aria-controls"));
         input.type = visible ? "text" : "password";

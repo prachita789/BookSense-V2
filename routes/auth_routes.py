@@ -23,16 +23,16 @@ def register():
 
         if not name or not email or not password:
             flash("Please fill in all required fields.", "danger")
-            return redirect(url_for("auth.register"))
+            return render_template("register.html")
         if not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", email):
             flash("Enter a valid email address.", "danger")
-            return redirect(url_for("auth.register"))
+            return render_template("register.html")
 
         error = password_error(password)
 
         if error:
             flash(error, "danger")
-            return redirect(url_for("auth.register"))
+            return render_template("register.html")
         hashed_password = generate_password_hash(password)
         cur = None
 
@@ -80,7 +80,7 @@ def register():
             print("REGISTER ERROR:", repr(e))
 
             flash("Unable to create your account. Please try again.", "danger")
-            return redirect(url_for("auth.register"))
+            return render_template("register.html")
 
         finally:
             if cur:
@@ -128,13 +128,13 @@ def login():
                 return redirect(url_for("recommendations.dashboard"))
 
             flash("Invalid email or password!", "danger")
-            return redirect(url_for("auth.login"))
+            return render_template("login.html")
 
         except Exception:
             print("LOGIN ERROR: Unable to authenticate V2 user.")
 
             flash("Unable to log in right now. Please try again.", "danger")
-            return redirect(url_for("auth.login"))
+            return render_template("login.html")
 
         finally:
             if cur:

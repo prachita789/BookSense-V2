@@ -1,103 +1,141 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ 'Create account' if initial == 'register' else 'Log in' }} | BookSense</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-    <script defer src="{{ url_for('static', filename='js/auth.js') }}"></script>
-</head>
-<body>
-{% set notices = get_flashed_messages(with_categories=true) %}
-{% set login = url_for('auth.login') %}
-{% set register = url_for('auth.register') %}
-<main id="auth" data-initial="{{ initial }}" data-login="{{ login }}"
-      data-register="{{ register }}">
-    {% for mode in ('login', 'register') %}
-        {% set joining = mode == 'register' %}
-        {% set target = login if joining else register %}
-        {% set toggle = 'Log in' if joining else 'Sign up' %}
-        {% set prompt = 'Already have an account?' if joining else 'New to BookSense?' %}
-        <section id="view-{{ mode }}" aria-labelledby="{{ mode }}-title"
-                 class="scene {{ 'day' if joining else 'night' }}"
-                 {% if mode != initial %}hidden{% endif %}>
-            <header>
-                <a class="back" href="{{ url_for('books.home') }}" aria-label="Back to home">←</a>
-                <a class="brand" href="{{ url_for('books.home') }}" aria-label="BookSense home">
-                    <svg viewBox="0 0 32 30" aria-hidden="true" fill="none"
-                         stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
-                        <path d="M16 6Q9 2 2 5V26Q9 23 16 27Q23 23 30 26V5Q23 2 16 6V27"/>
-                    </svg>
-                    BookSense
-                </a>
-                <div class="session">
-                    {{ prompt }}
-                    <a class="top-action" data-view href="{{ target }}">{{ toggle }}</a>
-                </div>
-            </header>
-
-            <div class="body">
-                <div class="picture">
-                    <div class="art">
-                        <img width="500" height="440" alt=""
-                             src="{{ url_for('static', filename='img/nook-day.svg' if joining else 'img/nook-night.svg') }}">
-                        <a class="lamp" data-view href="{{ target }}"
-                           aria-label="{{ toggle }} using the reading lamp" title="{{ toggle }}"></a>
-                    </div>
-                </div>
-
-                <div class="form">
-                    <h1 id="{{ mode }}-title" tabindex="-1">
-                        {% if joining %}Create <em>account</em>{% else %}Welcome <em>back</em>{% endif %}
-                    </h1>
-                    <p>{{ 'A new chapter starts here.' if joining else 'Pick up where you left off.' }}</p>
-
-                    {% if mode == initial %}
-                        {% for category, message in notices %}
-                            <p class="notice" role="alert">{{ message }}</p>
-                        {% endfor %}
-                    {% endif %}
-
-                    <form method="post" action="{{ register if joining else login }}">
-                        {% if joining %}
-                            <div class="field">
-                                <label for="register-name">Full name</label>
-                                <input type="text" name="name" id="register-name" autocomplete="name"
-                                       placeholder="Enter your full name" required>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ 'Create account' if initial == 'register' else 'Log in' }} | BookSense</title>
+        <link rel="icon"
+              type="image/svg+xml"
+              href="{{ url_for('static', filename='img/favicon.svg') }}">
+        <link rel="stylesheet"
+              href="{{ url_for('static', filename='css/auth.css') }}">
+        <script defer src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    </head>
+    <body>
+        {% set notices = get_flashed_messages(with_categories=true) %}
+        {% set login = url_for('auth.login') %}
+        {% set register = url_for('auth.register') %}
+        <main id="auth"
+              data-initial="{{ initial }}"
+              data-login="{{ login }}"
+              data-register="{{ register }}">
+            {% for mode in ('login', 'register') %}
+                {% set joining = mode == 'register' %}
+                {% set target = login if joining else register %}
+                {% set toggle = 'Log in' if joining else 'Sign up' %}
+                {% set prompt = 'Already have an account?' if joining else 'New to BookSense?' %}
+                <section id="view-{{ mode }}"
+                         aria-labelledby="{{ mode }}-title"
+                         class="scene {{ 'day' if joining else 'night' }}"
+                         {% if mode != initial %}hidden{% endif %}>
+                    <header>
+                        <a class="back"
+                           href="{{ url_for('books.home') }}"
+                           aria-label="Back to home">←</a>
+                        <a class="brand"
+                           href="{{ url_for('books.home') }}"
+                           aria-label="BookSense home">
+                            <svg viewBox="0 0 32 30"
+                                 aria-hidden="true"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.9"
+                                 stroke-linejoin="round">
+                                <path d="M16 6Q9 2 2 5V26Q9 23 16 27Q23 23 30 26V5Q23 2 16 6V27" />
+                            </svg>
+                            BookSense
+                        </a>
+                        <div class="session">
+                            {{ prompt }}
+                            <a class="top-action" data-view href="{{ target }}">{{ toggle }}</a>
+                        </div>
+                    </header>
+                    <div class="body">
+                        <div class="picture">
+                            <div class="art">
+                                <img width="500"
+                                     height="440"
+                                     alt=""
+                                     src="{{ url_for('static', filename='img/nook-day.svg' if joining else 'img/nook-night.svg') }}">
+                                <a class="lamp"
+                                   data-view
+                                   href="{{ target }}"
+                                   aria-label="{{ toggle }} using the reading lamp"
+                                   title="{{ toggle }}"></a>
                             </div>
-                        {% endif %}
-                        <div class="field">
-                            <label for="{{ mode }}-email">Email address</label>
-                            <input type="email" name="email" id="{{ mode }}-email" required
-                                   autocomplete="{{ 'email' if joining else 'username' }}"
-                                   placeholder="Enter your email address">
                         </div>
-                        <div class="field">
-                            <label for="{{ mode }}-password">Password</label>
-                            <input type="password" name="password" id="{{ mode }}-password" required
-                                   autocomplete="{{ 'new-password' if joining else 'current-password' }}"
-                                   placeholder="{{ 'Create a password' if joining else 'Enter your password' }}">
-                            <button type="button" class="eye" aria-label="Show password"
-                                    aria-controls="{{ mode }}-password" aria-pressed="false" hidden>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                     stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-                                    <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
-                                    <circle cx="12" cy="12" r="3.1"/>
-                                    <path d="M3 3l18 18"/>
-                                </svg>
-                            </button>
+                        <div class="form">
+                            <h1 id="{{ mode }}-title" tabindex="-1">
+                                {% if joining %}Create <em>account</em>{% else %}Welcome <em>back</em>{% endif %}
+                            </h1>
+                            <p>{{ 'A new chapter starts here.' if joining else 'Pick up where you left off.' }}</p>
+                            {% if mode == initial %}
+                                {% for category, message in notices %}
+                                    <p class="notice" role="alert">{{ message }}</p>
+                                {% endfor %}
+                            {% endif %}
+                            <form method="post" action="{{ register if joining else login }}">
+                                {% if joining %}
+                                    <div class="field">
+                                        <label for="register-name">Full name</label>
+                                        <input type="text"
+                                               name="name"
+                                               id="register-name"
+                                               autocomplete="name"
+                                               value="{{ request.form.get('name', '') }}"
+                                               placeholder="Enter your full name"
+                                               required>
+                                    </div>
+                                {% endif %}
+                                <div class="field">
+                                    <label for="{{ mode }}-email">Email address</label>
+                                    <input type="email"
+                                           name="email"
+                                           id="{{ mode }}-email"
+                                           required
+                                           autocomplete="{{ 'email' if joining else 'username' }}"
+                                           value="{{ request.form.get('email', '') if mode == initial else '' }}"
+                                           placeholder="Enter your email address">
+                                </div>
+                                <div class="field">
+                                    <label for="{{ mode }}-password">Password</label>
+                                    <input type="password"
+                                           name="password"
+                                           id="{{ mode }}-password"
+                                           required
+                                           autocomplete="{{ 'new-password' if joining else 'current-password' }}"
+                                           placeholder="{{ 'Create a password' if joining else 'Enter your password' }}">
+                                    <button type="button"
+                                            class="eye"
+                                            aria-label="Show password"
+                                            aria-controls="{{ mode }}-password"
+                                            aria-pressed="false"
+                                            hidden>
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7"
+                                             stroke-linecap="round"
+                                             aria-hidden="true">
+                                            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                                            <circle cx="12" cy="12" r="3.1" />
+                                            <path d="M3 3l18 18" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                <button type="submit"
+                                        class="primary">{{ 'Create account' if joining else 'Log in' }}</button>
+                            </form>
+                            <div class="switch">
+                                {{ prompt }}
+                                <a class="link"
+                                   href="{{ target }}"
+                                   data-view>{{ 'Log in' if joining else 'Create account' }}</a>
+                            </div>
                         </div>
-                        <button type="submit" class="primary">{{ 'Create account' if joining else 'Log in' }}</button>
-                    </form>
-                    <div class="switch">
-                        {{ prompt }}
-                        <a class="link" href="{{ target }}" data-view>{{ 'Log in' if joining else 'Create account' }}</a>
                     </div>
-                </div>
-            </div>
-        </section>
-    {% endfor %}
-</main>
-</body>
+                </section>
+            {% endfor %}
+        </main>
+    </body>
 </html>

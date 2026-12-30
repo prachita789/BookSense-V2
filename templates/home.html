@@ -1,292 +1,177 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block title %}BookSense - Smart Book Recommendations{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/home.css') }}">
 {% endblock %}
 {% block content %}
-
-<!-- HERO -->
-<section class="reading-hero">
-
-    <div class="container">
-
-        <div class="hero-copy">
-
-            <h1>
-                Find your <em>next read</em>
-            </h1>
-
-            <p>
-                Explore {{ "{:,}".format(book_count) }} books
-                by title, author, or mood.
-            </p>
-
-            <!-- Book search -->
-            <form class="hero-search" action="{{ url_for('catalogue.browse') }}" method="get" role="search">
-
-                <i class="bi bi-search" aria-hidden="true"></i>
-
-                <input type="search" name="q" placeholder="Search by title or author"
-                    aria-label="Search by title or author">
-
-                <button class="btn btn-wine" type="submit">
-                    Search
-                </button>
-
-            </form>
-
-            <!-- Upcoming AI feature -->
-            <div class="finder-note">
-
-                <i class="bi bi-stars" aria-hidden="true"></i>
-
-                AI Book Finder
-
-                <small>Coming soon</small>
-
+    <!-- HERO -->
+    <section class="reading-hero">
+        <div class="container">
+            <div class="hero-copy">
+                <h1>
+                    Find your <em>next read</em>
+                </h1>
+                <p>
+                    Explore {{ "{:,}".format(book_count) }} books
+                    by title, author, or mood.
+                </p>
+                <!-- Book search -->
+                <form class="hero-search"
+                      action="{{ url_for('catalogue.browse') }}"
+                      method="get"
+                      role="search">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search"
+                           name="q"
+                           placeholder="Search by title or author"
+                           aria-label="Search by title or author">
+                    <button class="btn btn-wine" type="submit">Search</button>
+                </form>
+                <!-- AI Book Finder -->
+                <a class="finder-note d-inline-flex text-decoration-none"
+                   href="{{ url_for('catalogue.browse', finder='') }}">
+                    <i class="bi bi-stars" aria-hidden="true"></i>
+                    AI Book Finder
+                    <span aria-hidden="true">→</span>
+                </a>
             </div>
-
         </div>
-
-    </div>
-
-    <!-- Landscape illustration -->
-    <img class="hero-landscape" src="{{ url_for('static', filename='img/reading-landscape.webp') }}" alt=""
-        fetchpriority="high">
-
-</section>
-
-
-<!-- EXPLORE BY MOOD -->
-<nav class="container mood-strip" aria-label="Explore by mood">
-
-    <h2>Explore by mood</h2>
-
-    {% for label, icon in [
-    ('Adventurous', 'compass'),
-    ('Romantic', 'heart'),
-    ('Dark', 'moon'),
-    ('Lighthearted', 'sun'),
-    ('Thoughtful', 'feather')
-    ] %}
-
-    <a class="mood-choice" href="{{ url_for('mood.mood', mood=label) }}">
-
-        <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
-
-        {{ label }}
-
-    </a>
-
-    {% endfor %}
-
-    <a class="all-moods" href="{{ url_for('mood.mood') }}">
-        All moods &rarr;
-    </a>
-</nav>
-
-<!-- POPULAR PICKS -->
-<section class="container picks" aria-labelledby="picksTitle">
-
-    <!-- Section heading -->
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-
-        <h2 id="picksTitle" class="me-auto mb-0">
-            Popular Picks
-        </h2>
-
-        <a class="view-picks"
-            href="{{ url_for('catalogue.browse', sort='popular') }}">
-            View all &rarr;
-        </a>
-
-        <button id="prevPick"
-            aria-label="Previous books"
-            aria-controls="popularShelf"
-            disabled>
-
-            <i class="bi bi-arrow-left"></i>
-
-        </button>
-
-        <button id="nextPick"
-            aria-label="Next books"
-            aria-controls="popularShelf">
-
-            <i class="bi bi-arrow-right"></i>
-
-        </button>
-
-    </div>
-
-    <!-- Bookshelf -->
-    {% set fallback = url_for('static',
-        filename='img/placeholder.svg') %}
-
-    <div id="popularShelf">
-
-        {% for book in popular_books %}
-
-        <article class="pick">
-
-            <!-- Book details -->
-            <a class="pick-link"
-                href="{{ url_for('catalogue.book_detail',
-                goodreads_id=book.goodreads_id) }}">
-
-                <img src="{{ book.cover_url or fallback }}"
-                    alt=""
-                    loading="lazy"
-                    data-fallback="{{ fallback }}"
-                    onerror="this.onerror=null;this.src=this.dataset.fallback">
-
-                <strong>{{ book.clean_title }}</strong>
-
-                <span>{{ book.author }}</span>
-
-                <div>
-                    <i class="bi bi-star-fill"></i>
-                    {{ "%.1f"|format(book.avg_rating) }}
-                </div>
-
+        <!-- Landscape illustration -->
+        <img class="hero-landscape"
+             src="{{ url_for('static', filename='img/reading-landscape.webp') }}"
+             alt=""
+             fetchpriority="high">
+    </section>
+    <!-- EXPLORE BY MOOD -->
+    <nav class="container mood-strip" aria-label="Explore by mood">
+        <h2>Explore by mood</h2>
+        {% for label, icon in [
+            ('Adventurous', 'compass'),
+            ('Romantic', 'heart'),
+            ('Dark', 'moon'),
+            ('Lighthearted', 'sun'),
+            ('Thoughtful', 'feather')
+        ] %}
+            <a class="mood-choice" href="{{ url_for('mood.mood', mood=label) }}">
+                <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+                {{ label }}
             </a>
-
-            <!-- Guest bookmark -->
-            {% if not session.get('user_id') %}
-
-            <a class="pick-save"
-                href="{{ url_for('auth.login') }}"
-                aria-label="Log in to save {{ book.clean_title }}">
-
-                <i class="bi bi-bookmark"></i>
-
-            </a>
-
-            <!-- Already saved -->
-            {% elif book.saved %}
-
-            <a class="pick-save"
-                href="{{ url_for('wishlist.wishlist') }}"
-                aria-label="View {{ book.clean_title }} in wishlist">
-
-                <i class="bi bi-bookmark-fill"></i>
-
-            </a>
-
-            <!-- Save to wishlist -->
-            {% else %}
-
-            <form method="post"
-                action="{{ url_for('wishlist.change',
-                goodreads_id=book.goodreads_id) }}">
-
-                <input type="hidden"
-                    name="token"
-                    value="{{ wishlist_token() }}">
-
-                <button class="pick-save"
-                    name="action"
-                    value="save"
-                    aria-label="Save {{ book.clean_title }} to wishlist">
-
-                    <i class="bi bi-bookmark"></i>
-
-                </button>
-
-            </form>
-
-            {% endif %}
-
-        </article>
-
-        {% else %}
-
-        <p>No books available yet.</p>
-
         {% endfor %}
-
-    </div>
-
-</section>
-
-
-<!-- Guest introduction -->
-{% if not session.get('user_id') %}
-
-<section class="container home-benefits"
-         aria-labelledby="benefitsTitle">
-
-    <h2 id="benefitsTitle">Why BookSense?</h2>
-
-    <div class="benefits-grid">
-
-        <div class="benefit-item">
-
-            <i class="bi bi-compass" aria-hidden="true"></i>
-
-            <h3>Personalized recommendations</h3>
-
-            <p>
-                Discover books based on your interests,
-                favourite genres and ratings.
-            </p>
-
+        <a class="all-moods" href="{{ url_for('mood.mood') }}">All moods →</a>
+    </nav>
+    <!-- POPULAR PICKS -->
+    <section class="container picks" aria-labelledby="picksTitle">
+        <!-- Section heading -->
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 id="picksTitle" class="me-auto mb-0">Popular Picks</h2>
+            <a class="view-picks"
+               href="{{ url_for('catalogue.browse', sort='popular') }}">View all →</a>
+            <button id="prevPick"
+                    aria-label="Previous books"
+                    aria-controls="popularShelf"
+                    disabled>
+                <i class="bi bi-arrow-left"></i>
+            </button>
+            <button id="nextPick" aria-label="Next books" aria-controls="popularShelf">
+                <i class="bi bi-arrow-right"></i>
+            </button>
         </div>
-
-        <div class="benefit-item">
-
-            <i class="bi bi-heart" aria-hidden="true"></i>
-
-            <h3>Discover by mood</h3>
-
-            <p>
-                From lighthearted stories to gripping adventures,
-                find a book that suits your mood.
-            </p>
-
+        <!-- Bookshelf -->
+        {% set fallback = url_for('static',
+            filename='img/placeholder.svg') %}
+        <div id="popularShelf">
+            {% for book in popular_books %}
+                <article class="pick">
+                    <!-- Book details -->
+                    <a class="pick-link"
+                       href="{{ url_for('catalogue.book_detail',
+                goodreads_id=book.goodreads_id) }}">
+                        <img src="{{ book.cover_url or fallback }}"
+                             alt=""
+                             loading="lazy"
+                             data-fallback="{{ fallback }}"
+                             onerror="this.onerror=null;this.src=this.dataset.fallback">
+                        <strong>{{ book.clean_title }}</strong>
+                        <span>{{ book.author }}</span>
+                        <div>
+                            <i class="bi bi-star-fill"></i>
+                            {{ "%.1f"|format(book.avg_rating) }}
+                        </div>
+                    </a>
+                    <!-- Guest bookmark -->
+                    {% if not session.get("user_id") %}
+                        <a class="pick-save"
+                           href="{{ url_for('auth.login') }}"
+                           aria-label="Log in to save {{ book.clean_title }}">
+                            <i class="bi bi-bookmark"></i>
+                        </a>
+                        <!-- Already saved -->
+                    {% elif book.saved %}
+                        <a class="pick-save"
+                           href="{{ url_for('wishlist.wishlist') }}"
+                           aria-label="View {{ book.clean_title }} in wishlist">
+                            <i class="bi bi-bookmark-fill"></i>
+                        </a>
+                        <!-- Save to wishlist -->
+                    {% else %}
+                        <form method="post"
+                              action="{{ url_for('wishlist.change',
+                goodreads_id=book.goodreads_id) }}">
+                            <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                            <button class="pick-save"
+                                    name="action"
+                                    value="save"
+                                    aria-label="Save {{ book.clean_title }} to wishlist">
+                                <i class="bi bi-bookmark"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p>No books available yet.</p>
+            {% endfor %}
         </div>
-
-        <div class="benefit-item">
-
-            <i class="bi bi-bookmark" aria-hidden="true"></i>
-
-            <h3>Your reading journey</h3>
-
-            <p>
-                Save books to your wishlist, track your reading
-                status and rate what you've read.
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-<!-- Guest registration -->
-<section class="container home-signup text-center pt-5">
-
-    <h2 class="h4">
-        Make BookSense yours
-    </h2>
-
-    <p>
-        Save books, track your reading and get personal recommendations.
-    </p>
-
-    <a class="btn btn-wine" href="{{ url_for('auth.register') }}">
-        Create a free account
-    </a>
-
-</section>
-
-{% endif %}
-
+    </section>
+    <!-- Guest introduction -->
+    {% if not session.get("user_id") %}
+        <section class="container home-benefits" aria-labelledby="benefitsTitle">
+            <h2 id="benefitsTitle">Why BookSense?</h2>
+            <div class="benefits-grid">
+                <div class="benefit-item">
+                    <i class="bi bi-compass" aria-hidden="true"></i>
+                    <h3>Personalized recommendations</h3>
+                    <p>
+                        Discover books based on your interests,
+                        favourite genres and ratings.
+                    </p>
+                </div>
+                <div class="benefit-item">
+                    <i class="bi bi-heart" aria-hidden="true"></i>
+                    <h3>Discover by mood</h3>
+                    <p>
+                        From lighthearted stories to gripping adventures,
+                        find a book that suits your mood.
+                    </p>
+                </div>
+                <div class="benefit-item">
+                    <i class="bi bi-bookmark" aria-hidden="true"></i>
+                    <h3>Your reading journey</h3>
+                    <p>
+                        Save books to your wishlist, track your reading
+                        status and rate what you've read.
+                    </p>
+                </div>
+            </div>
+        </section>
+        <!-- Guest registration -->
+        <section class="container home-signup text-center pt-5">
+            <h2 class="h4">Make BookSense yours</h2>
+            <p>Save books, track your reading and get personal recommendations.</p>
+            <a class="btn btn-wine" href="{{ url_for('auth.register') }}">Create a free account</a>
+        </section>
+    {% endif %}
 {% endblock %}
-
-
 {% block scripts %}
-
-<script src="{{ url_for('static', filename='js/home.js') }}"></script>
-
+    <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

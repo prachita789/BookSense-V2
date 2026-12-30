@@ -26,12 +26,29 @@ def home():
                     AND w.goodreads_id = b.goodreads_id
                 ) AS saved
 
-            FROM booksense_v2.goodreads_books b
+                       FROM (
+                SELECT
+                    goodreads_id,
+                    title,
+                    authors,
+                    image,
+                    goodreads_rating
 
-            WHERE b.goodreads_rating IS NOT NULL
-            AND b.ratings_count > 0
+                FROM booksense_v2.goodreads_books
 
-            ORDER BY b.ratings_count DESC, b.goodreads_id
+                WHERE goodreads_rating IS NOT NULL
+                  AND ratings_count > 0
+
+                ORDER BY ratings_count DESC, goodreads_id
+
+                LIMIT 240 OFFSET 20
+
+            ) AS b
+
+            ORDER BY
+                CRC32(CONCAT(CURDATE(), ':', b.goodreads_id)),
+                b.goodreads_id
+
             LIMIT 12
         """, (session.get("user_id"),))
 

@@ -159,7 +159,39 @@ def filter_options():
 @catalogue.get("/browse")
 def browse():
 
-    result = find_books(request.args, preview=True)
+    # AI Book Finder mode
+    if "finder" in request.args:
+
+        query = request.args["finder"].strip()
+
+        result = finder_results(query, preview=True) if query else {
+            "books": [],
+            "total": 0,
+            "page": 1,
+            "total_pages": 0,
+        }
+
+        if isinstance(result, tuple):
+
+            error, status = result
+
+            return (
+                render_template(
+                    "catalogue.html",
+                    filters={"finder": query[:250]},
+                    books=[],
+                    total=0,
+                    page=1,
+                    total_pages=0,
+                    saved_ids=set(),
+                    finder_error=error["error"],
+                ),
+                status,
+            )
+    # Normal browse mode
+    else:
+
+        result = find_books(request.args, preview=True)
 
     if isinstance(result, tuple):
         abort(400, description=result[0]["error"])
@@ -189,7 +221,7 @@ def browse():
 
     return render_template(
         "catalogue.html",
-        options=filter_options(),
+        options={} if "finder" in request.args else filter_options(),
         filters=browse_filters(),
         saved_ids=saved_ids,
         **result,
@@ -197,6 +229,8 @@ def browse():
 
 
 def browse_filters():
+    if "finder" in request.args:
+        return {"finder": request.args["finder"].strip()}
     keys = ("q", "search", "genre", "language", "min_rating", "max_pages", "sort")
 
     return {key: request.args[key] for key in keys if request.args.get(key)}
@@ -448,3 +482,187 @@ def change_rating(goodreads_id):
         ),
         303,
     )
+
+
+# ==========================================
+# AI Book Finder API
+# ==========================================
+
+
+@catalogue.get("/api/finder")
+def book_finder():
+
+    return finder_results(request.args.get("q", "").strip())
+
+
+# ==========================================
+# Shared AI search logic
+# ==========================================
+
+def rated_language_ids(query, max_books):
+
+    text = " ".join(query.casefold().split())
+
+    text = re.sub(
+        r"\b(?:top|highest|best)[ -]rated\b",
+        "top",
+        text,
+    )
+    # Normalize language-based requests
+    text = re.sub(
+        r"\b(hindi|english) (books?)\b(?=[.!?]?$)",
+        r"\2 in \1",
+        text,
+    )
+    match = re.fullmatch(
+        r"(?:please )?(?:give me |show me |find |recommend )?"
+        r"(?:the )?(?:top (\d+)(?: rated)?|(\d+) top) "
+        r"books? in ([\w -]+)[.!?]?",
+        text,
+    )
+
+    if not match:
+        return None
+
+    count = int(match[1] or match[2])
+
+    if count < 1:
+        raise ValueError("Please request at least one book.")
+
+    language = match[3].strip()
+
+    names = {
+        "hindi": ("hindi", "hi", "hin", "हिन्दी", "हिंदी"),
+        "english": ("english", "en", "eng"),
+    }.get(language, (language,))
+
+    marks = ", ".join(["%s"] * len(names))
+
+    with mysql.connection.cursor() as cur:
+
+        cur.execute(
+            f"""
+            SELECT goodreads_id
+
+            FROM booksense_v2.goodreads_books
+
+            WHERE LOWER(TRIM(language)) IN ({marks})
+              AND goodreads_rating IS NOT NULL
+              AND ratings_count > 0
+
+            ORDER BY
+                goodreads_rating DESC,
+                ratings_count DESC,
+                goodreads_id
+
+            LIMIT %s
+            """,
+            (*names, min(count, max_books)),
+        )
+
+        return [
+            row["goodreads_id"]
+            for row in cur.fetchall()
+        ]
+
+def finder_results(query, *, preview=False):
+
+    if not 1 <= len(query) <= 250:
+
+        return {"error": "Enter 1 to 250 characters."}, 400
+
+    model = current_app.extensions.get("books")
+
+    if model is None:
+
+        return {"error": "The catalogue is unavailable."}, 503
+
+    try:
+
+        # Handle top-rated books by language
+        ranked = rated_language_ids(
+            query,
+            len(model.ids),
+        )
+
+        # Continue normal ML search
+        if ranked is None:
+
+            ranked = model.find_books(
+                query,
+                limit=len(model.ids),
+            )
+
+    except ValueError as exc:
+
+        return {"error": str(exc)}, 400
+
+    # Pagination
+    size = 12
+
+    total = len(ranked)
+
+    pages = (total + size - 1) // size
+
+    page = request.args.get("page", 1, type=int)
+
+    page = max(1, min(page, pages))
+
+    start = (page - 1) * size
+
+    # Fetch only the current page
+    ids = ranked[start:start + size]
+
+    paging = {
+        "total": total,
+        "page": page,
+        "total_pages": pages,
+        "first": start + 1 if total else 0,
+        "last": start + len(ids),
+    }
+
+    if not ids:
+
+        return {"books": [], **paging}
+
+    # Additional information for preview modal
+    extra = ", language, genres, description" if preview else ""
+
+    marks = ", ".join(["%s"] * len(ids))
+
+    with mysql.connection.cursor() as cur:
+
+        cur.execute(
+            f"""
+            SELECT
+                goodreads_id,
+                title,
+                authors,
+                image,
+                pages,
+                CAST(goodreads_rating AS DOUBLE) AS rating
+                {extra}
+
+            FROM booksense_v2.goodreads_books
+
+            WHERE goodreads_id IN ({marks})
+            """,
+            tuple(ids),
+        )
+
+        rows = {row["goodreads_id"]: row for row in cur.fetchall()}
+
+    # Preserve recommendation ranking
+    books = [rows[gid] for gid in ids if gid in rows]
+
+    for book in books:
+
+        book["authors"] = format_authors(book["authors"])
+
+        if preview:
+
+            book["genres"] = json.loads(book["genres"] or "[]") or []
+
+            book["description"] = format_description(book["description"])
+
+    return {"books": books, **paging}

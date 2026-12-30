@@ -746,3 +746,147 @@
     }
 
 }
+/* ========================================
+   AI BOOK FINDER
+======================================== */
+
+.finder-tabs {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.finder-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px 4px 15px;
+
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+
+    border-bottom: 2px solid transparent;
+}
+
+.finder-tabs a[aria-current="page"] {
+    color: var(--wine);
+    border-bottom-color: var(--wine);
+    font-weight: 600;
+}
+
+.finder-tabs a:hover {
+    color: var(--wine);
+}
+
+.finder-tabs i {
+    font-size: 19px;
+}
+
+
+/* Finder search section */
+
+.catalogue .finder-header {
+    padding: 30px;
+
+    background: var(--cream);
+
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.finder-header p {
+    color: var(--muted);
+
+    margin-top: 12px;
+    margin-bottom: 22px;
+}
+
+.finder-header .catalogue-search {
+    max-width: 900px;
+}
+
+.finder-header .catalogue-search > i {
+    color: var(--wine);
+    font-size: 22px;
+}
+
+
+/* Example queries */
+
+.finder-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-top: 18px;
+}
+
+.finder-examples a {
+    padding: 8px 14px;
+
+    background: var(--paper);
+    color: var(--wine);
+
+    border: 1px solid var(--line);
+    border-radius: 22px;
+
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.finder-examples a:hover {
+    background: var(--wine-light);
+    border-color: var(--wine);
+}
+
+
+/* Mobile */
+
+@media (max-width: 575px) {
+
+    .finder-tabs {
+        gap: 22px;
+        margin-bottom: 18px;
+    }
+
+    .finder-tabs a {
+        font-size: 14px;
+    }
+
+    .catalogue .finder-header {
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .finder-header p {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .finder-header .catalogue-search {
+        padding-left: 10px;
+    }
+
+    .finder-header .catalogue-search > i {
+        display: none;
+    }
+
+    .finder-header .btn-wine {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .finder-examples a {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+}

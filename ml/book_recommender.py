@@ -53,6 +53,7 @@ class BookRecommender:
         self.keys = []
         self.skip = set()
         genres = []
+        metadata = []
 
         # Process books one at a time
         def descriptions():
@@ -61,7 +62,11 @@ class BookRecommender:
                 gid = book["goodreads_id"]
                 title = book["title"]
                 text = book["description"] or ""
-
+                # Store metadata for AI Book Finder
+                metadata.append((
+                    book.get("pages") or 0,
+                    book.get("goodreads_rating"),
+                ))
                 self.ids.append(gid)
                 self.lookup[gid] = i
 
@@ -89,7 +94,18 @@ class BookRecommender:
             dtype=np.float32,
         )
 
+        # Process descriptions and populate metadata
         self.text = text_vectorizer.fit_transform(descriptions())
+
+        # Reuse trained vectorizer for user queries
+        self.vectorizer = text_vectorizer
+
+        # Convert metadata into NumPy arrays
+        self.pages, self.ratings = np.asarray(
+            metadata,
+            dtype=float
+        ).T
+
         self.words = text_vectorizer.get_feature_names_out()
 
         # Identify words occurring in more than 5% of books
@@ -102,7 +118,318 @@ class BookRecommender:
 
         self.genres = genre_vectorizer.fit_transform(genres)
         self.genre_names = genre_vectorizer.get_feature_names_out()
+    # ==========================================
+    # AI Book Finder
+    # ==========================================
 
+    def find_books(self, query, limit=8):
+
+        # Normalize user input
+        text = " ".join(query.lower().split())
+
+        # Extract page limit
+        pages = re.search(
+            r"\b(under|below|up to|less than) (\d{1,6}) pages?\b",
+            text,
+        )
+
+        # Extract minimum rating
+        rating = re.search(
+            r"\brated (above|over|at least) (\d+(?:\.\d+)?)\b",
+            text,
+        )
+
+        # Initially allow every book
+        allowed = np.ones(
+            len(self.ids),
+            dtype=bool
+        )
+
+        # Apply page filter
+        if pages:
+
+            cap = int(pages[2])
+
+            if pages[1] != "up to":
+                cap -= 1
+
+            allowed &= (
+                (self.pages > 0)
+                & (self.pages <= cap)
+            )
+
+            text = text.replace(pages[0], " ")
+
+        # Apply rating filter
+        if rating:
+
+            minimum = float(rating[2])
+
+            if not 0 <= minimum <= 5:
+                raise ValueError(
+                    "Rating must be between 0 and 5."
+                )
+
+            if rating[1] == "at least":
+
+                allowed &= self.ratings >= minimum
+
+            else:
+
+                allowed &= self.ratings > minimum
+
+            text = text.replace(rating[0], " ")
+
+        # Identify requested genre
+        genre = re.search(
+            r"\b(science fiction|historical fiction|fantasy|mystery|"
+            r"romance|thriller|horror|adventure|biography|history)\b",
+            text,
+        )
+
+        # Apply genre filter
+        if genre:
+
+            columns = self.genre_names == genre[0]
+
+            if not columns.any():
+                return []
+
+            allowed &= (
+                self.genres[:, columns]
+                .toarray()
+                .ravel() > 0
+            )
+
+            text = text.replace(genre[0], " ")
+
+        # ==========================================
+        # Extract requested number of books
+        # ==========================================
+
+        count_match = re.search(
+            r"\b(?:top|best)\s+([0-9]+)\b(?!\.[0-9])"
+            r"|(?<![\w.])([0-9]+)\s+(?:(?:top|best)\s+)?"
+            r"(?=(?:[a-z-]+\s+){0,2}"
+            r"(?:books?|novels?|recommendations?)\b)",
+            text,
+        )
+
+        if count_match:
+
+            requested = int(
+                count_match[1] or count_match[2]
+            )
+
+            if requested < 1:
+
+                raise ValueError(
+                    "Please request at least one book."
+                )
+
+            # Restrict results to the requested count
+            limit = min(limit, requested)
+
+            # Remove quantity from the search query
+            text = (
+                text[:count_match.start()]
+                + " "
+                + text[count_match.end():]
+            )
+
+            # Remove conversational phrases
+            text = re.sub(
+                r"\b(?:give me|suggest(?: me)?|recommend me|to read)\b",
+                " ",
+                text,
+            )
+        # ==========================================
+        # Understand natural language requests
+        # ==========================================
+
+        text = " ".join(
+            text.replace("\u2019", "'").split()
+        )
+
+        moods = "sad|down|lonely|stressed|anxious|bored|demotivated"
+
+        # Handle negated emotions
+        text = re.sub(
+            rf"^(?:i'm not|i am not|i don't feel|i do not feel|not)"
+            rf" (?:feeling )?(?:{moods})\b",
+            " ",
+            text,
+        )
+
+        # Identify the reader's current feeling
+        state = re.match(
+            rf"^(?:(?:i'm|i am|i feel|feeling|"
+            rf"i'm feeling|i am feeling) "
+            rf"(?:(?:really|very|so) )?"
+            rf"({moods})\b|({moods})[.!?]*$)",
+            text,
+        )
+
+        if state:
+
+            text = text[state.end():]
+
+            # Remove reasons behind the feeling
+            text = re.sub(
+                r"^\s*because\b.*?(?=[.!?]|\bi (?:want|need)\b|$)",
+                " ",
+                text,
+            )
+
+            text = re.sub(
+                r"\b(today|right now|lately)\b",
+                " ",
+                text,
+            )
+
+        # Handle requests to avoid sad stories
+        text = re.sub(
+            r"\b(?:no|nothing|avoid|don't want|do not want|not)"
+            r" (?:to read )?(?:a |anything )?"
+            r"(?:sad|tragic|heartbreaking)\b",
+            " comforting ",
+            text,
+        )
+                # Identify requests for novels
+        wants_novel = re.search(
+            r"(?<!graphic )\bnovels?\b",
+            text,
+        )
+
+        if wants_novel:
+
+            tags = np.isin(
+                self.genre_names,
+                ["novel", "novels"],
+            )
+
+            tagged = (
+                self.genres @ tags.astype(np.float32)
+            ) > 0
+
+            mentioned = (
+                self.text[:, self.words == "novel"]
+                .getnnz(axis=1) > 0
+            )
+
+            allowed &= tagged | mentioned
+
+        # Remove conversational reading phrases
+        text = re.sub(
+            r"\b(?:to read|i want to read|i need to read)\b",
+            " ",
+            text,
+        )
+
+        # Remove generic search phrases
+        text = re.sub(
+            r"\b(i want|i need|show me|recommend|find|please|books?|"
+            r"novels?|stor(?:y|ies)|involving|stars?)\b",
+            " ",
+            text,
+        )
+
+        if state:
+
+            text = re.sub(
+                r"\b(want|need|read|something)\b",
+                " ",
+                text,
+            )
+
+        # Suggest a reading experience only when
+        # the reader hasn't requested a specific one
+        if (
+            state
+            and not genre
+            and not self.vectorizer.build_analyzer()(text)
+        ):
+
+            mood = state[1] or state[2]
+
+            if mood == "lonely":
+
+                text = "friendship community belonging companionship"
+
+            elif mood == "bored":
+
+                text = "adventure quest exciting discovery"
+
+            elif mood == "demotivated":
+
+                text = "motivation perseverance courage resilience"
+
+            elif mood in ("anxious", "stressed"):
+
+                text = "relaxing gentle cozy lighthearted peaceful"
+
+            else:
+
+                text = "comforting"
+
+        # Expand humour-related search terms
+        text = re.sub(
+            r"\b(?:make me laugh|laugh|funny)\b",
+            " funny comedy hilarious witty ",
+            text,
+        )
+
+        # Expand comforting reading themes
+        if re.search(
+            r"\b(?:comforting|uplifting|heartwarming)\b",
+            text,
+        ):
+
+            text = re.sub(
+                r"\b(?:comforting|uplifting|heartwarming)\b",
+                " uplifting heartwarming comforting hopeful kindness ",
+                text,
+            )
+
+            # Avoid explicitly dark genres
+            if not genre:
+
+                dark = np.isin(
+                    self.genre_names,
+                    ["tragedy", "horror", "dark"],
+                )
+
+                allowed &= (
+                    self.genres @ dark.astype(np.float32)
+                ) == 0
+
+        # Convert query to TF-IDF vector
+        vector = self.vectorizer.transform([text])
+
+        # Calculate cosine similarity
+        if vector.nnz:
+
+            scores = (
+                self.text @ vector.T
+            ).toarray().ravel()
+
+        # Handle genre-only requests
+        elif (
+            (genre or count_match or wants_novel)
+            and not self.vectorizer.build_analyzer()(text)
+        ):
+
+            scores = np.nan_to_num(self.ratings) + 1
+
+        else:
+
+            return []
+
+        # Remove books that fail the filters
+        scores[~allowed] = 0
+
+        # Rank and return matching books
+        return self._rank(scores, set(), limit)
     def recommend(self, goodreads_id, limit=5):
 
         # Find the selected book

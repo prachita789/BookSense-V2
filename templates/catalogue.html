@@ -1,510 +1,387 @@
 {% extends "base.html" %}
-
-{% block title %}Browse Books | BookSense{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/catalogue.css') }}">
+{% block title %}
+    {{ 'AI Book Finder' if 'finder' in filters else 'Browse Books' }} | BookSense
 {% endblock %}
-
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/catalogue.css') }}">
+{% endblock %}
 {% block content %}
-
-{% set f = filters %}
-{% set browse_url = url_for('catalogue.browse') %}
-{% set fallback = url_for('static', filename='img/placeholder.svg') %}
-
-<div class="container catalogue py-4">
-
-    <!-- PAGE HEADER -->
-
-    <header class="row align-items-center g-3 pb-4 mb-4 border-bottom">
-
-        <h1 class="col-lg-4 fw-bold">
-            Browse <em>books</em>
-        </h1>
-
-        <!-- Search -->
-
-        <form id="bookSearch" class="col-lg-8" action="{{ browse_url }}" method="get" role="search">
-
-            <div class="catalogue-search d-flex align-items-center gap-2">
-
-                <i class="bi bi-search" aria-hidden="true"></i>
-
-                <input class="form-control" type="search" name="q" placeholder="Search by title or author"
-                    aria-label="Search by title or author" value="{{ f.get('q', f.get('search', '')) }}">
-
-                <button class="btn btn-wine" type="submit">
-                    Search
-                </button>
-
-            </div>
-
-        </form>
-
-    </header>
-
-
-    <!-- BROWSE LAYOUT -->
-
-    <div class="row gx-4">
-
-        <!-- FILTER SIDEBAR -->
-
-        <div class="col-lg-3">
-
-            <aside class="offcanvas-lg offcanvas-bottom" id="bookFilters" tabindex="-1" aria-labelledby="filterTitle"
-                style="--bs-offcanvas-height: min(85vh, 36rem)">
-
-                <div class="offcanvas-body flex-column">
-
-                    <!-- Filter heading -->
-
-                    <div class="d-flex align-items-center gap-3 mb-3">
-
-                        <h2 id="filterTitle" class="h5 fw-bold me-auto mb-0">
-
+    {% set f = filters %}
+    {% set browse_url = url_for('catalogue.browse') %}
+    {% set fallback = url_for('static', filename='img/placeholder.svg') %}
+    <div class="container catalogue py-4">
+        {% set finder = 'finder' in f %}
+        <!-- Search mode navigation -->
+        <nav class="finder-tabs" aria-label="Search mode">
+            <a href="{{ browse_url }}"
+               {% if not finder %}aria-current="page"{% endif %}>Browse</a>
+            <a href="{{ url_for('catalogue.browse', finder='') }}"
+               {% if finder %}aria-current="page"{% endif %}>
+                <i class="bi bi-stars" aria-hidden="true"></i>
+                AI Book Finder
+            </a>
+        </nav>
+        {% if finder %}
+            <!-- AI Book Finder -->
+            <header class="finder-header mb-4">
+                <h1>AI Book <em>Finder</em></h1>
+                <p>
+                    Tell us how you're feeling or describe what
+                    you'd like to read. You can also include
+                    a genre, page limit or rating.
+                </p>
+                <form action="{{ browse_url }}"
+                      method="get"
+                      role="search"
+                      class="catalogue-search d-flex align-items-center gap-2">
+                    <i class="bi bi-stars" aria-hidden="true"></i>
+                    <input type="search"
+                           class="form-control"
+                           name="finder"
+                           aria-label="Describe your next read"
+                           maxlength="250"
+                           value="{{ f.finder }}"
+                           placeholder="A mystery under 300 pages"
+                           required>
+                    <button class="btn btn-wine" type="submit">Find books</button>
+                </form>
+                <!-- Example searches -->
+                <div class="finder-examples">
+                    {% for example in [
+                        'I am feeling sad',
+                        'I want something funny',
+                        'Fantasy involving dragons',
+                        'Mystery under 300 pages rated above 4'
+                    ] %}
+                        <a href="{{ url_for('catalogue.browse', finder=example) }}">{{ example }}</a>
+                    {% endfor %}
+                </div>
+            </header>
+        {% else %}
+            <!-- PAGE HEADER -->
+            <header class="row align-items-center g-3 pb-4 mb-4 border-bottom">
+                <h1 class="col-lg-4 fw-bold">
+                    Browse <em>books</em>
+                </h1>
+                <!-- Search -->
+                <form id="bookSearch"
+                      class="col-lg-8"
+                      action="{{ browse_url }}"
+                      method="get"
+                      role="search">
+                    <div class="catalogue-search d-flex align-items-center gap-2">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input class="form-control"
+                               type="search"
+                               name="q"
+                               placeholder="Search by title or author"
+                               aria-label="Search by title or author"
+                               value="{{ f.get('q', f.get('search', '')) }}">
+                        <button class="btn btn-wine" type="submit">Search</button>
+                    </div>
+                </form>
+            </header>
+        {% endif %}
+        <!-- BROWSE LAYOUT -->
+        <div class="row gx-4">
+            {% if not finder %}
+                <!-- FILTER SIDEBAR -->
+                <div class="col-lg-3">
+                    <aside class="offcanvas-lg offcanvas-bottom"
+                           id="bookFilters"
+                           tabindex="-1"
+                           aria-labelledby="filterTitle"
+                           style="--bs-offcanvas-height: min(85vh, 36rem)">
+                        <div class="offcanvas-body flex-column">
+                            <!-- Filter heading -->
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <h2 id="filterTitle" class="h5 fw-bold me-auto mb-0">
+                                    <i class="bi bi-sliders"></i>
+                                    Filters
+                                </h2>
+                                <a href="{{ browse_url }}">Clear all</a>
+                                <button class="btn-close d-lg-none"
+                                        type="button"
+                                        data-bs-dismiss="offcanvas"
+                                        data-bs-target="#bookFilters"
+                                        aria-label="Close filters"></button>
+                            </div>
+                            <!-- Genre and language -->
+                            {% for key, choices in options.items() %}
+                                <label class="d-block mb-3">
+                                    {{ key|title }}
+                                    <select form="bookSearch" class="form-select mt-2" name="{{ key }}">
+                                        <option value="">All {{ key }}s</option>
+                                        {% for choice in choices %}
+                                            <option value="{{ choice }}"
+                                                    {% if f.get(key)==choice %} selected {% endif %}>
+                                                {{ choice }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+                            {% endfor %}
+                            <!-- Minimum rating -->
+                            <label class="d-block mb-3">
+                                Minimum rating
+                                <input form="bookSearch"
+                                       class="form-control mt-2"
+                                       type="number"
+                                       name="min_rating"
+                                       min="0"
+                                       max="5"
+                                       step="0.01"
+                                       placeholder="Any"
+                                       value="{{ f.get('min_rating', '') }}">
+                            </label>
+                            <!-- Maximum pages -->
+                            <label class="d-block mb-3">
+                                Maximum pages
+                                <input form="bookSearch"
+                                       class="form-control mt-2"
+                                       type="number"
+                                       name="max_pages"
+                                       min="1"
+                                       max="100000"
+                                       placeholder="Any"
+                                       value="{{ f.get('max_pages', '') }}">
+                            </label>
+                            <!-- Apply filters -->
+                            <button class="btn btn-wine w-100" type="submit" form="bookSearch">Apply filters</button>
+                        </div>
+                    </aside>
+                </div>
+                <!-- BOOK RESULTS -->
+            {% endif %}
+            <section class="{{ 'col-12' if finder else 'col-lg-9' }}"
+                     aria-labelledby="resultCount">
+                {% if finder %}
+                    <h2 class="h5 mb-4" id="resultCount">
+                        {% if finder_error is defined %}
+                            {{ finder_error }}
+                        {% elif not f.finder %}
+                            Try an example above or enter your own search.
+                        {% elif not books %}
+                            No matches. Try fewer keywords or a wider page range.
+                        {% else %}
+                            {% if total == 1 %}
+                                1 match
+                            {% else %}
+                                Showing {{ first }}–{{ last }}
+                                of {{ "{:,}".format(total) }} ranked results
+                            {% endif %}
+                        {% endif %}
+                    </h2>
+                {% else %}
+                    <!-- Results toolbar -->
+                    <div class="catalogue-toolbar d-flex align-items-center flex-wrap gap-2 mb-4">
+                        <!-- Mobile filter button -->
+                        <button class="btn btn-outline-dark d-lg-none me-auto"
+                                type="button"
+                                data-bs-toggle="offcanvas"
+                                data-bs-target="#bookFilters"
+                                aria-controls="bookFilters">
                             <i class="bi bi-sliders"></i>
                             Filters
-
+                        </button>
+                        <!-- Result count -->
+                        <h2 class="h5 fw-bold me-auto mb-0 col-12 col-lg-auto order-last order-lg-first"
+                            id="resultCount">
+                            {{ "{:,}".format(total) }}
+                            {{ 'book' if total == 1 else 'books' }}
                         </h2>
-
-                        <a href="{{ browse_url }}">
-                            Clear all
-                        </a>
-
-                        <button class="btn-close d-lg-none" type="button" data-bs-dismiss="offcanvas"
-                            data-bs-target="#bookFilters" aria-label="Close filters">
-                        </button>
-
-                    </div>
-
-
-                    <!-- Genre and language -->
-
-                    {% for key, choices in options.items() %}
-
-                    <label class="d-block mb-3">
-
-                        {{ key|title }}
-
-                        <select form="bookSearch" class="form-select mt-2" name="{{ key }}">
-
-                            <option value="">
-                                All {{ key }}s
-                            </option>
-
-                            {% for choice in choices %}
-
-                            <option value="{{ choice }}" {% if f.get(key)==choice %} selected {% endif %}>
-
-                                {{ choice }}
-
-                            </option>
-
+                        <!-- Sorting -->
+                        <label for="bookSort" class="d-none d-lg-block">Sort by</label>
+                        <select id="bookSort"
+                                class="form-select w-auto"
+                                name="sort"
+                                form="bookSearch"
+                                aria-label="Sort books"
+                                onchange="this.form.requestSubmit()">
+                            {% for key, label in [
+                                ('popular', 'Most popular'),
+                                ('rating', 'Top rated'),
+                                ('title', 'Title A–Z')
+                            ] %}
+                                <option value="{{ key }}"
+                                        {% if f.get('sort', 'popular' )==key %} selected {% endif %}>
+                                    {{ label }}
+                                </option>
                             {% endfor %}
-
                         </select>
-
-                    </label>
-
-                    {% endfor %}
-
-
-                    <!-- Minimum rating -->
-
-                    <label class="d-block mb-3">
-
-                        Minimum rating
-
-                        <input form="bookSearch" class="form-control mt-2" type="number" name="min_rating" min="0"
-                            max="5" step="0.01" placeholder="Any" value="{{ f.get('min_rating', '') }}">
-
-                    </label>
-
-
-                    <!-- Maximum pages -->
-
-                    <label class="d-block mb-3">
-
-                        Maximum pages
-
-                        <input form="bookSearch" class="form-control mt-2" type="number" name="max_pages" min="1"
-                            max="100000" placeholder="Any" value="{{ f.get('max_pages', '') }}">
-
-                    </label>
-
-
-                    <!-- Apply filters -->
-
-                    <button class="btn btn-wine w-100" type="submit" form="bookSearch">
-
-                        Apply filters
-
-                    </button>
-
-                </div>
-
-            </aside>
-
-        </div>
-
-
-        <!-- BOOK RESULTS -->
-
-        <section class="col-lg-9" aria-labelledby="resultCount">
-
-            <!-- Results toolbar -->
-
-            <div class="catalogue-toolbar d-flex align-items-center
-                        flex-wrap gap-2 mb-4">
-
-                <!-- Mobile filter button -->
-
-                <button class="btn btn-outline-dark d-lg-none me-auto" type="button" data-bs-toggle="offcanvas"
-                    data-bs-target="#bookFilters" aria-controls="bookFilters">
-
-                    <i class="bi bi-sliders"></i>
-                    Filters
-
-                </button>
-
-
-                <!-- Result count -->
-
-                <h2 class="h5 fw-bold me-auto mb-0 col-12 col-lg-auto
-                           order-last order-lg-first" id="resultCount">
-
-                    {{ "{:,}".format(total) }}
-                    {{ 'book' if total == 1 else 'books' }}
-
-                </h2>
-
-
-                <!-- Sorting -->
-
-                <label for="bookSort" class="d-none d-lg-block">
-                    Sort by
-                </label>
-
-                <select id="bookSort" class="form-select w-auto" name="sort" form="bookSearch" aria-label="Sort books"
-                    onchange="this.form.requestSubmit()">
-
-                    {% for key, label in [
-                    ('popular', 'Most popular'),
-                    ('rating', 'Top rated'),
-                    ('title', 'Title A–Z')
-                    ] %}
-
-                    <option value="{{ key }}" {% if f.get('sort', 'popular' )==key %} selected {% endif %}>
-
-                        {{ label }}
-
-                    </option>
-
-                    {% endfor %}
-
-                </select>
-
-            </div>
-
-
-            <!-- BOOK GRID -->
-
-            <div class="row row-cols-2 row-cols-sm-3
-                        row-cols-md-4 row-cols-xl-5 g-3 gy-4">
-
-                {% for b in books %}
-
-                {% set id = b.goodreads_id %}
-
-                <article class="col">
-
-                    <div class="position-relative">
-
-                        <!-- Book preview button -->
-
-                        <button type="button" class="btn p-0 border-0 text-start
-                                       w-100 catalogue-preview" data-bs-toggle="modal" data-bs-target="#book{{ id }}">
-
-                            <!-- Book cover -->
-
-                            <img class="w-100 rounded mb-2 object-fit-cover" style="aspect-ratio: 2/3"
-                                src="{{ b.image or fallback }}" data-fallback="{{ fallback }}"
-                                onerror="this.onerror=null;this.src=this.dataset.fallback" alt="" loading="lazy">
-
-                            <!-- Title -->
-
-                            <strong class="d-block">
-                                {{ b.title }}
-                            </strong>
-
-                            <!-- Author -->
-
-                            <span class="d-block text-truncate
-                                         text-secondary small">
-
-                                {{ b.authors }}
-
-                            </span>
-
-                            <!-- Rating -->
-
-                            <span class="catalogue-rating">
-
-                                {% if b.rating is not none %}
-
-                                <i class="bi bi-star-fill text-warning" aria-hidden="true"></i>
-
-                                {{ "%.1f"|format(b.rating) }}
-
-                                {% else %}
-
-                                Unrated
-
-                                {% endif %}
-
-                            </span>
-
-                        </button>
-
-
-                        <!-- WISHLIST BOOKMARK -->
-
-                        <div class="position-absolute top-0 end-0 me-2">
-
-                            <!-- Guest user -->
-
-                            {% if not signed_in %}
-
-                            <a class="btn btn-light catalogue-save" href="{{ url_for('auth.login') }}"
-                                aria-label="Log in to save {{ b.title }}">
-
-                                <i class="bi bi-bookmark"></i>
-
-                            </a>
-
-
-                            <!-- Already saved -->
-
-                            {% elif id in saved_ids %}
-
-                            <a class="btn btn-light catalogue-save" href="{{ url_for('wishlist.wishlist') }}"
-                                aria-label="View {{ b.title }} in wishlist">
-
-                                <i class="bi bi-bookmark-fill"></i>
-
-                            </a>
-
-
-                            <!-- Save book -->
-
-                            {% else %}
-
-                            <form method="post" action="{{ url_for('wishlist.change',
-                                  goodreads_id=id) }}">
-
-                                <input type="hidden" name="token" value="{{ wishlist_token() }}">
-
-                                <button class="btn btn-light catalogue-save" type="submit" name="action" value="save"
-                                    aria-label="Save {{ b.title }} to wishlist">
-
-                                    <i class="bi bi-bookmark"></i>
-
-                                </button>
-
-                            </form>
-
-                            {% endif %}
-
-                        </div>
-
                     </div>
-
-
-                    <!-- BOOK PREVIEW MODAL -->
-
-                    <div class="modal fade" id="book{{ id }}" tabindex="-1" aria-labelledby="title{{ id }}"
-                        aria-hidden="true">
-
-                        <div class="modal-dialog modal-dialog-centered
-                                    modal-dialog-scrollable">
-
-                            <div class="modal-content">
-
-                                <div class="modal-body text-break">
-
-                                    <!-- Book information -->
-
-                                    <div class="d-flex align-items-start gap-3">
-
-                                        <img class="preview-cover" src="{{ b.image or fallback }}"
-                                            data-fallback="{{ fallback }}" loading="lazy" alt=""
-                                            onerror="this.onerror=null;this.src=this.dataset.fallback">
-
-                                        <div class="flex-grow-1">
-
-                                            <h2 class="modal-title" id="title{{ id }}">
-                                                {{ b.title }}
-                                            </h2>
-
-                                            <p class="my-2">
-                                                {{ b.authors or 'Unknown author' }}
-                                            </p>
-
-                                            <div class="catalogue-rating">
-
-                                                {% if b.rating is not none %}
-
-                                                <i class="bi bi-star-fill" aria-hidden="true"></i>
-
-                                                {{ "%.1f"|format(b.rating) }} / 5
-
-                                                {% else %}
-
-                                                Unrated
-
-                                                {% endif %}
-
-                                            </div>
-
-                                        </div>
-
-                                        <button class="btn-close flex-shrink-0" type="button" data-bs-dismiss="modal"
-                                            aria-label="Close">
-                                        </button>
-
-                                    </div>
-
-
-                                    <!-- Language and pages -->
-
-                                    <p class="mt-3 mb-2">
-
-                                        {{ b.language or 'Unknown language' }}
-
-                                        {% if b.pages %}
-                                        &middot; {{ b.pages }} pages
-                                        {% endif %}
-
-                                    </p>
-
-
-                                    <!-- Genre tags -->
-
-                                    <div class="d-flex flex-wrap gap-2">
-
-                                        {% for genre in (b.genres or [])[:3] %}
-
-                                        <span class="preview-genre">
-                                            {{ genre }}
-                                        </span>
-
-                                        {% endfor %}
-
-                                    </div>
-
-
-                                    <!-- Short description -->
-
-                                    <p class="mt-3 mb-0">
-
-                                        {{ (b.description|default('', true)|trim
-                                        or 'No description available.')
-                                        |truncate(260, false, '...', 0) }}
-
-                                    </p>
-
-                                </div>
-                                <div class="modal-footer">
-
-                                    <a class="btn btn-wine" href="{{ url_for('catalogue.book_detail',
-                                       goodreads_id=id,
-                                       page=page, **f) }}">
-
-                                        View full details
-
-                                    </a>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </article>
-
-
-                <!-- EMPTY RESULTS -->
-
-                {% else %}
-
-                <div class="w-100 text-center py-5">
-
-                    <h3>No books found</h3>
-
-                    <p>
-                        Try another title, author or filter.
-                    </p>
-
-                    <a href="{{ browse_url }}">
-                        Clear filters
-                    </a>
-
-                </div>
-
-                {% endfor %}
-
-            </div>
-
-
-            <!-- PAGINATION -->
-
-            {% if total_pages > 1 %}
-
-            <nav class="catalogue-pagination d-flex gap-3
-                        justify-content-center mt-5" aria-label="Results pages">
-
-                {% if page > 1 %}
-
-                <a href="{{ url_for('catalogue.browse',
-                           page=page-1, **f) }}">
-
-                    &larr; Previous
-
-                </a>
-
+                    <!-- BOOK GRID -->
                 {% endif %}
-
-                <span>
-                    Page {{ page }} of {{ total_pages }}
-                </span>
-
-                {% if page < total_pages %} <a href="{{ url_for('catalogue.browse',
-                           page=page+1, **f) }}">
-
-                    Next &rarr;
-
-                    </a>
-
-                    {% endif %}
-
-            </nav>
-
-            {% endif %}
-
-        </section>
-
+                <!-- BOOK GRID -->
+                <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 {{ '' if finder else 'row-cols-xl-5' }} g-3 gy-4">
+                    {% for b in books %}
+                        {% set id = b.goodreads_id %}
+                        <article class="col">
+                            <div class="position-relative">
+                                <!-- Book preview button -->
+                                <button type="button"
+                                        class="btn p-0 border-0 text-start w-100 catalogue-preview"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#book{{ id }}">
+                                    <!-- Book cover -->
+                                    <img class="w-100 rounded mb-2 object-fit-cover"
+                                         style="aspect-ratio: 2/3"
+                                         src="{{ b.image or fallback }}"
+                                         data-fallback="{{ fallback }}"
+                                         onerror="this.onerror=null;this.src=this.dataset.fallback"
+                                         alt=""
+                                         loading="lazy">
+                                    <!-- Title -->
+                                    <strong class="d-block">{{ b.title }}</strong>
+                                    <!-- Author -->
+                                    <span class="d-block text-truncate text-secondary small">{{ b.authors }}</span>
+                                    <!-- Rating -->
+                                    <span class="catalogue-rating">
+                                        {% if b.rating is not none %}
+                                            <i class="bi bi-star-fill text-warning" aria-hidden="true"></i>
+                                            {{ ("%.2f" if finder else "%.1f")|format(b.rating) }}
+                                        {% else %}
+                                            Unrated
+                                        {% endif %}
+                                    </span>
+                                    {% if finder %}
+                                        <span class="d-block small text-secondary">
+                                            {{ (b.pages ~ ' pages')
+                                                if b.pages and b.pages > 0
+                                                else 'Page count unavailable' }}
+                                        </span>
+                                    {% endif %}
+                                </button>
+                                <!-- WISHLIST BOOKMARK -->
+                                <div class="position-absolute top-0 end-0 me-2">
+                                    <!-- Guest user -->
+                                    {% if not signed_in %}
+                                        <a class="btn btn-light catalogue-save"
+                                           href="{{ url_for('auth.login') }}"
+                                           aria-label="Log in to save {{ b.title }}">
+                                            <i class="bi bi-bookmark"></i>
+                                        </a>
+                                        <!-- Already saved -->
+                                    {% elif id in saved_ids %}
+                                        <a class="btn btn-light catalogue-save"
+                                           href="{{ url_for('wishlist.wishlist') }}"
+                                           aria-label="View {{ b.title }} in wishlist">
+                                            <i class="bi bi-bookmark-fill"></i>
+                                        </a>
+                                        <!-- Save book -->
+                                    {% else %}
+                                        <form method="post"
+                                              action="{{ url_for('wishlist.change',
+                                  goodreads_id=id) }}">
+                                            <input type="hidden" name="token" value="{{ wishlist_token() }}">
+                                            <button class="btn btn-light catalogue-save"
+                                                    type="submit"
+                                                    name="action"
+                                                    value="save"
+                                                    aria-label="Save {{ b.title }} to wishlist">
+                                                <i class="bi bi-bookmark"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <!-- BOOK PREVIEW MODAL -->
+                            <div class="modal fade"
+                                 id="book{{ id }}"
+                                 tabindex="-1"
+                                 aria-labelledby="title{{ id }}"
+                                 aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                                    <div class="modal-content">
+                                        <div class="modal-body text-break">
+                                            <!-- Book information -->
+                                            <div class="d-flex align-items-start gap-3">
+                                                <img class="preview-cover"
+                                                     src="{{ b.image or fallback }}"
+                                                     data-fallback="{{ fallback }}"
+                                                     loading="lazy"
+                                                     alt=""
+                                                     onerror="this.onerror=null;this.src=this.dataset.fallback">
+                                                <div class="flex-grow-1">
+                                                    <h2 class="modal-title" id="title{{ id }}">{{ b.title }}</h2>
+                                                    <p class="my-2">{{ b.authors or 'Unknown author' }}</p>
+                                                    <div class="catalogue-rating">
+                                                        {% if b.rating is not none %}
+                                                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                                            {{ ("%.2f" if finder else "%.1f")|format(b.rating) }} / 5
+                                                        {% else %}
+                                                            Unrated
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <button class="btn-close flex-shrink-0"
+                                                        type="button"
+                                                        data-bs-dismiss="modal"
+                                                        aria-label="Close"></button>
+                                            </div>
+                                            <!-- Language and pages -->
+                                            <p class="mt-3 mb-2">
+                                                {{ b.language or 'Unknown language' }}
+                                                {% if b.pages %}
+                                                    · {{ b.pages }} pages
+                                                {% endif %}
+                                            </p>
+                                            <!-- Genre tags -->
+                                            <div class="d-flex flex-wrap gap-2">
+                                                {% for genre in (b.genres or [])[:3] %}
+                                                    <span class="preview-genre">{{ genre }}</span>
+                                                {% endfor %}
+                                            </div>
+                                            <!-- Short description -->
+                                            <p class="mt-3 mb-0">
+                                                {{ (b.description|default('', true)|trim
+                                                    or 'No description available.')
+                                                    |truncate(260, false, '...', 0) }}
+                                            </p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <a class="btn btn-wine"
+                                               href="{{ url_for('catalogue.book_detail',
+                                       goodreads_id=id,
+                                       page=page, **f) }}">View full details</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                        <!-- EMPTY RESULTS -->
+                    {% else %}
+                        {% if not finder %}
+                            <div class="w-100 text-center py-5">
+                                <h3>No books found</h3>
+                                <p>Try another title, author or filter.</p>
+                                <a href="{{ browse_url }}">Clear filters</a>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <!-- PAGINATION -->
+                {% if total_pages > 1 %}
+                    <nav class="catalogue-pagination d-flex gap-3 justify-content-center mt-5"
+                         aria-label="Results pages">
+                        {% if page > 1 %}
+                            <a href="{{ url_for('catalogue.browse',
+                           page=page-1, **f) }}">← Previous</a>
+                        {% endif %}
+                        <span>Page {{ page }} of {{ total_pages }}</span>
+                        {% if page < total_pages %}
+                            <a href="{{ url_for('catalogue.browse',
+                           page=page+1, **f) }}">Next →</a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            </section>
+        </div>
     </div>
-
-</div>
-
 {% endblock %}
-
 {% block scripts %}
-
-<script>
+    <script>
     document.querySelectorAll('.catalogue .modal').forEach(modal => {
 
         modal.addEventListener('hide.bs.modal', () => {
@@ -518,6 +395,5 @@
         });
 
     });
-</script>
-
+    </script>
 {% endblock %}

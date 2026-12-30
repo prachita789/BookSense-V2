@@ -51,7 +51,9 @@ with app.app_context():
                 title,
                 authors,
                 description,
-                genres
+                genres,
+                pages,
+                goodreads_rating
             FROM booksense_v2.goodreads_books
             ORDER BY goodreads_id
         """)

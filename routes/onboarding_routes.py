@@ -6,6 +6,29 @@ from utils.book_utils import prepare_books
 
 onboarding_bp = Blueprint('onboarding', __name__)
 
+def _replace_preferences(cur, kind, values):
+    user_id = session['user_id']
+    mysql.connection.begin()
+
+    cur.execute("""
+        SELECT id FROM booksense_v2.users
+        WHERE id = %s FOR UPDATE
+    """, (user_id,))
+
+    if not cur.fetchone():
+        raise ValueError("Reader not found")
+
+    cur.execute("""
+        DELETE FROM booksense_v2.user_preferences
+        WHERE user_id = %s AND preference_type = %s
+    """, (user_id, kind))
+
+    cur.executemany("""
+        INSERT INTO booksense_v2.user_preferences
+        (user_id, preference_type, preference_value)
+        VALUES (%s, %s, %s)
+    """, [(user_id, kind, value) for value in values])
+
 
 # STEP 1 — Choose books the user has enjoyed
 @onboarding_bp.route('/onboarding', methods=['GET', 'POST'])
@@ -55,16 +78,7 @@ def onboarding():
                 flash('One or more selected books could not be found.', 'danger')
                 return redirect(url_for('onboarding.onboarding'))
 
-            for book_id in selected_books:
-                cur.execute("""
-                    INSERT IGNORE INTO booksense_v2.user_preferences
-                        (user_id, preference_type, preference_value)
-                    VALUES (%s, %s, %s)
-                """, (
-                    session['user_id'],
-                    'preferred_book',
-                    book_id
-                ))
+            _replace_preferences(cur, 'preferred_book', selected_books)
 
             mysql.connection.commit()
 
@@ -176,16 +190,7 @@ def preferences():
         try:
             cur = mysql.connection.cursor()
 
-            for mood in selected_moods:
-                cur.execute("""
-                    INSERT IGNORE INTO booksense_v2.user_preferences
-                        (user_id, preference_type, preference_value)
-                    VALUES (%s, %s, %s)
-                """, (
-                    session['user_id'],
-                    'mood',
-                    mood
-                ))
+            _replace_preferences(cur, 'mood', selected_moods)
 
             mysql.connection.commit()
 

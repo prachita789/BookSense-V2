@@ -19,6 +19,7 @@ dataset/
 
 # Database backups
 *.sql
+!migrations/*.sql
 *.db
 *.sqlite3
 

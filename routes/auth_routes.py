@@ -1,3 +1,5 @@
+import re
+from utils.validation import password_error
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -22,7 +24,15 @@ def register():
         if not name or not email or not password:
             flash("Please fill in all required fields.", "danger")
             return redirect(url_for("auth.register"))
+        if not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", email):
+            flash("Enter a valid email address.", "danger")
+            return redirect(url_for("auth.register"))
 
+        error = password_error(password)
+
+        if error:
+            flash(error, "danger")
+            return redirect(url_for("auth.register"))
         hashed_password = generate_password_hash(password)
         cur = None
 

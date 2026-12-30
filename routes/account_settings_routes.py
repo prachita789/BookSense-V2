@@ -1,5 +1,5 @@
 from secrets import compare_digest
-from unicodedata import category
+from utils.validation import password_error
 
 from flask import (
     Blueprint,
@@ -62,25 +62,10 @@ def change_password():
     if not old:
         return fail("Enter your current password.")
 
-        # Validate password length
-    if not 8 <= len(new) <= 20:
-        return fail("Use 8 to 20 characters.")
+    error = password_error(new)
 
-    # Prevent whitespace
-    if any(c.isspace() for c in new):
-        return fail("Spaces are not allowed.")
-
-    # Require uppercase letter
-    if not any(category(c) == "Lu" for c in new):
-        return fail("Add at least one uppercase letter.")
-
-    # Require number
-    if not any(c.isdecimal() for c in new):
-        return fail("Add at least one number.")
-
-    # Require special character
-    if not any(category(c)[0] in ("P", "S") for c in new):
-        return fail("Add at least one special character.")
+    if error:
+        return fail(error)
 
     if new != confirm:
         return fail("The new passwords don't match.")

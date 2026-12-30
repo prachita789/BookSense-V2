@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ 'Favourite books' if step == 1 else 'Reading moods' }} | BookSense</title>
+    <title>{{ 'Favourite books' if step == 1 else 'Genres and moods' }} | BookSense</title>
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding.css') }}">
     <script src="{{ url_for('static', filename='js/onboarding.js') }}" defer></script>
@@ -55,7 +55,7 @@
             <div class="bs-steps" aria-label="Setup progress">
                 <span {% if first %}aria-current="step"{% endif %}><b>1</b> Books</span>
                 <span class="bs-track"></span>
-                <span {% if not first %}aria-current="step"{% endif %}><b>2</b> Moods</span>
+                <span {% if not first %}aria-current="step"{% endif %}><b>2</b> Preferences</span>
             </div>
             <span class="bs-step-small">Step {{ step }} of 2</span>
             {% if first %}
@@ -110,11 +110,11 @@
             {% else %}
                 <div class="bs-intro">
                     <div>
-                        <h1 class="bs-heading">Choose your reading <em>moods</em></h1>
-                        <p class="bs-description">Pick 2–3 types of stories or feelings you enjoy.</p>
+                        <h1 class="bs-heading">Choose your <em>genres and moods</em></h1>
+                        <p class="bs-description"> Pick 2–3 options to personalise your recommendations.</p>
                     </div>
                 </div>
-                <div class="bs-moods" role="group" aria-label="Reading moods">
+                <div class="bs-moods" role="group" aria-label="Genres and moods">
                     {% for mood in moods %}
                         {% set art, detail, paper, ink = themes.get(mood, ('book', '', '#f6f1e7', '#771f39')) %}
                         <label class="bs-mood" style="--tile: {{ paper }}; --shade: {{ ink }}">
@@ -131,7 +131,7 @@
         <p class="bs-warn" role="alert" hidden></p>
         <form id="bs-preferences" class="bs-footer" action="{{ books_url if first else moods_url }}" method="post">
             <div class="bs-summary" aria-live="polite" aria-atomic="true">
-                <strong class="bs-count">{{ 'Choose 3–5 books' if first else 'Choose 2–3 moods' }}</strong>
+                <strong class="bs-count">{{ 'Choose 3–5 books' if first else 'Choose 2-3 preferences' }}</strong>
                 <span class="bs-hint"></span>
             </div>
             {% if first %}

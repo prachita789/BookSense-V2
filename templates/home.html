@@ -10,7 +10,7 @@
         <div class="container">
             <div class="hero-copy">
                 <h1>
-                    Find your <em>next read</em>
+                    Find your <em>next&nbsp;read</em>
                 </h1>
                 <p>
                     Explore {{ "{:,}".format(book_count) }} books
@@ -24,7 +24,7 @@
                     <i class="bi bi-search" aria-hidden="true"></i>
                     <input type="search"
                            name="q"
-                           placeholder="Search by title or author"
+                           placeholder="Title or author"
                            aria-label="Search by title or author">
                     <button class="btn btn-wine" type="submit">Search</button>
                 </form>
@@ -53,7 +53,10 @@
             ('Lighthearted', 'sun'),
             ('Thoughtful', 'feather')
         ] %}
-            <a class="mood-choice" href="{{ url_for('mood.mood', mood=label) }}">
+            <a class="mood-choice"
+   href="{{ url_for('mood.mood',
+                    mood=label,
+                    _anchor='mood-results') }}">
                 <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
                 {{ label }}
             </a>
@@ -86,7 +89,8 @@
                     <!-- Book details -->
                     <a class="pick-link"
                        href="{{ url_for('catalogue.book_detail',
-                goodreads_id=book.goodreads_id) }}">
+                    goodreads_id=book.goodreads_id,
+                    source='home') }}">
                         <img src="{{ book.cover_url or fallback }}"
                              alt=""
                              loading="lazy"

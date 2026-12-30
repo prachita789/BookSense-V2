@@ -69,7 +69,11 @@
                                              onerror="this.onerror=null;this.src=this.dataset.fallback">
                                         <div>
                                             <!-- Reading status -->
-                                            <span class="reading-badge">Currently reading</span>
+                                            {% if reading|length > 1 %}
+                                                <span class="reading-badge">
+                                                    Book {{ loop.index }} of {{ loop.length }}
+                                                </span>
+                                            {% endif %}
                                             <!-- Book title -->
                                             <h3>{{ book.title }}</h3>
                                             <!-- Author -->
@@ -114,7 +118,7 @@
                     <span>
                         {% if finished > target_books %}
                             <strong>{{ finished }} books completed</strong>
-                            · {{ finished - target_books }} above goal
+                            · {{ target_books }} planned
                         {% else %}
                             <strong>{{ finished }} of {{ target_books }}</strong>
                             {{ 'book' if target_books == 1 else 'books' }}
@@ -198,9 +202,13 @@
             {% if recommended_books %}
                 <p class="reader-note">
                     {% if personalized %}
-                        Based on your reading preferences and ratings.
+                        {% if ratings_count %}
+                            Based on your reading preferences and ratings.
+                        {% else %}
+                            Based on your reading preferences.
+                        {% endif %}
                     {% else %}
-                        Rate books you’ve read to help personalize your picks.
+                        Rate books you've read to help personalise your picks.
                     {% endif %}
                 </p>
                 <!-- Recommended books grid -->

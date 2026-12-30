@@ -42,21 +42,11 @@
                            aria-label="Describe your next read"
                            maxlength="250"
                            value="{{ f.finder }}"
-                           placeholder="A mystery under 300 pages"
+                           placeholder="I feel sad"
                            required>
                     <button class="btn btn-wine" type="submit">Find books</button>
                 </form>
-                <!-- Example searches -->
-                <div class="finder-examples">
-                    {% for example in [
-                        'I am feeling sad',
-                        'I want something funny',
-                        'Fantasy involving dragons',
-                        'Mystery under 300 pages rated above 4'
-                    ] %}
-                        <a href="{{ url_for('catalogue.browse', finder=example) }}">{{ example }}</a>
-                    {% endfor %}
-                </div>
+
             </header>
         {% else %}
             <!-- PAGE HEADER -->
@@ -75,7 +65,7 @@
                         <input class="form-control"
                                type="search"
                                name="q"
-                               placeholder="Search by title or author"
+                               placeholder="Title or author"
                                aria-label="Search by title or author"
                                value="{{ f.get('q', f.get('search', '')) }}">
                         <button class="btn btn-wine" type="submit">Search</button>
@@ -83,6 +73,7 @@
                 </form>
             </header>
         {% endif %}
+        {% if not finder or f.finder or finder_error is defined %}
         <!-- BROWSE LAYOUT -->
         <div class="row gx-4">
             {% if not finder %}
@@ -160,8 +151,7 @@
                     <h2 class="h5 mb-4" id="resultCount">
                         {% if finder_error is defined %}
                             {{ finder_error }}
-                        {% elif not f.finder %}
-                            Try an example above or enter your own search.
+
                         {% elif not books %}
                             No matches. Try fewer keywords or a wider page range.
                         {% else %}
@@ -378,6 +368,7 @@
                 {% endif %}
             </section>
         </div>
+        {% endif %}
     </div>
 {% endblock %}
 {% block scripts %}

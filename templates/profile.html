@@ -76,7 +76,7 @@
                     <h3>Favourite books</h3>
                     {% set fallback = url_for('static', filename='img/placeholder.svg') %}
                     {% if books %}
-                        {% set columns = 5 if books|length >= 5 else 4 %}
+                        {% set columns = books|length if books|length in (3, 4, 5) else 4 %}
                         <div class="row row-cols-2 row-cols-sm-3 row-cols-md-{{ columns }} g-3 mb-4">
                             {% for book in books %}
                                 <div class="col">
@@ -105,12 +105,12 @@
                         <p class="text-secondary mb-4">No favourite books selected yet.</p>
                     {% endif %}
                     <!-- Reading moods -->
-                    <h3>Reading moods</h3>
+                    <h3>Genres and moods</h3>
                     <div class="d-flex flex-wrap gap-2">
                         {% for item in moods %}
                             <span class="profile-mood">{{ item.mood }}</span>
                         {% else %}
-                            <span>No moods selected yet.</span>
+                            <span>No genres or moods selected yet.</span>
                         {% endfor %}
                     </div>
                                </section>

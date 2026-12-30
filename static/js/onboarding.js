@@ -5,7 +5,7 @@
     const books = sheet.dataset.step === '1';
     const min = books ? 3 : 2;
     const max = books ? 5 : 3;
-    const noun = books ? 'book' : 'mood';
+    const noun = books ? 'book' : 'preference';
     const field = books ? 'selected_books' : 'moods';
     const choices = new Map();
     const warning = find('.bs-warn');

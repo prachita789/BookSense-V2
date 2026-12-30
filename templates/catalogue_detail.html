@@ -30,7 +30,14 @@
     {% set fallback = url_for('static', filename='img/placeholder.svg') %}
     <article class="container book-page">
         <!-- Back navigation -->
-        {% if filters.get("source") == "dashboard" %}
+        {% if filters.get("source") == "home" %}
+    <a class="book-link"
+       href="{{ url_for('books.home', _anchor='picksTitle') }}">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        Back to Popular Picks
+    </a>
+
+{% elif filters.get("source") == "dashboard" %}
             <a class="book-link" href="{{ url_for('recommendations.dashboard') }}">← Back to Dashboard</a>
         {% elif filters.get("source") == "wishlist" %}
             <a class="book-link" href="{{ url_for('wishlist.wishlist') }}">← Back to Wishlist</a>
@@ -91,7 +98,7 @@
                         'No ratings yet'
                     ) }}
                     {{ score(
-                        'Imported catalogue',
+                        'Goodreads rating',
                         book.rating,
                         book.ratings_count,
                         'Unavailable'
@@ -209,9 +216,9 @@
                                         {% endif %}
                                         {% if item.reason.words %}
                                             <b class="d-block">
-                                                Words in both descriptions
+                                                Shared keywords
                                             </b>
-                                            {{ item.reason.words | join(", ") }}
+                                            {{ item.reason.words | map("title") | join(", ") }}
                                         {% endif %}
                                     </div>
                                 </details>

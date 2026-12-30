@@ -816,36 +816,6 @@
 }
 
 
-/* Example queries */
-
-.finder-examples {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-
-    margin-top: 18px;
-}
-
-.finder-examples a {
-    padding: 8px 14px;
-
-    background: var(--paper);
-    color: var(--wine);
-
-    border: 1px solid var(--line);
-    border-radius: 22px;
-
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: none;
-
-    transition: background 0.2s, border-color 0.2s;
-}
-
-.finder-examples a:hover {
-    background: var(--wine-light);
-    border-color: var(--wine);
-}
 
 
 /* Mobile */
@@ -883,10 +853,11 @@
         padding: 10px 12px;
         font-size: 13px;
     }
+}
+/* Preserve complete recommendation covers */
 
-    .finder-examples a {
-        font-size: 12px;
-        line-height: 1.5;
-    }
-
+.reader-dashboard .catalogue-preview img,
+#mood-results .catalogue-preview img {
+    object-fit: contain;
+    background: var(--cream);
 }

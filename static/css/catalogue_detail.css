@@ -383,7 +383,10 @@
 .related .col {
     min-width: 0;
 }
-
+.related .catalogue-preview img {
+    object-fit: contain;
+    background: var(--cream);
+}
 
 /* ========================================
    WHY THIS BOOK

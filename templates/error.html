@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ code }} {{ title }} | BookSense
+{% endblock %}
+
+{% block content %}
+
+<section class="container text-center py-5">
+
+    <h1>{{ code }} {{ title }}</h1>
+
+    <p class="my-3">{{ message }}</p>
+
+    {% if code not in (500, 503) %}
+        <a class="btn btn-wine"
+           href="{{ url_for('books.home') }}">
+            Back to home
+        </a>
+    {% endif %}
+
+</section>
+
+{% endblock %}

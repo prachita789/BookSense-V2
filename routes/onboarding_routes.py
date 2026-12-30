@@ -142,11 +142,20 @@ def onboarding():
         )
 
     except Exception as e:
-        mysql.connection.rollback()
-        print("ONBOARDING STEP 1 ERROR:", repr(e))
-        flash('Unable to load or save your book preferences.', 'danger')
-        return redirect(url_for('onboarding.onboarding'))
 
+        if request.method == 'GET':
+            raise
+
+        mysql.connection.rollback()
+
+        print("ONBOARDING STEP 1 ERROR:", repr(e))
+
+        flash(
+            'Unable to load or save your book preferences.',
+            'danger'
+        )
+
+        return redirect(url_for('onboarding.onboarding'))
     finally:
         if cur:
             cur.close()

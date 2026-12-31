@@ -31,9 +31,7 @@ path = args.dataset.expanduser()
 books = {}
 
 if not path.is_file():
-    parser.error(
-        f"File not found: {path}. Use --dataset to specify a ZIP or CSV."
-    )
+    parser.error(f"File not found: {path}. Use --dataset to specify a ZIP or CSV.")
 
 try:
     with ExitStack() as stack:
@@ -43,13 +41,15 @@ try:
             archive = stack.enter_context(ZipFile(path))
 
             files = [
-                f for f in archive.infolist()
+                f
+                for f in archive.infolist()
                 if f.filename.lower().endswith(".csv")
                 and not f.filename.startswith("__MACOSX/")
             ]
 
             matches = [
-                f for f in files
+                f
+                for f in files
                 if Path(f.filename).name == "books_1.Best_Books_Ever.csv"
             ]
 
@@ -75,9 +75,17 @@ try:
         rows = csv.DictReader(stream)
 
         required = {
-            "bookId", "title", "author", "language",
-            "description", "genres", "coverImg",
-            "isbn", "pages", "rating", "numRatings",
+            "bookId",
+            "title",
+            "author",
+            "language",
+            "description",
+            "genres",
+            "coverImg",
+            "isbn",
+            "pages",
+            "rating",
+            "numRatings",
         }
 
         missing = required.difference(rows.fieldnames or [])
@@ -88,20 +96,13 @@ try:
         for n, r in enumerate(rows, 1):
 
             if any(r[key] is None for key in required):
-                parser.error(
-                    f"Incomplete record at CSV line {rows.line_num}."
-                )
-     
+                parser.error(f"Incomplete record at CSV line {rows.line_num}.")
 
             # Extract numeric Goodreads ID
             gid = int(re.split(r"[.-]", r["bookId"])[0])
 
             # Clean author names
-            authors = (
-                r["author"]
-                .replace(" (Goodreads Author)", "")
-                .strip()
-            )
+            authors = r["author"].replace(" (Goodreads Author)", "").strip()
 
             # Convert genres into a Python list
             genres = ast.literal_eval(r["genres"])
@@ -115,10 +116,11 @@ try:
             # Validate ISBN-13
             isbn = r["isbn"].strip()
 
-            if not re.fullmatch(r"97[89]\d{10}", isbn) or sum(
-                int(d) * (1 if i % 2 == 0 else 3)
-                for i, d in enumerate(isbn)
-            ) % 10:
+            if (
+                not re.fullmatch(r"97[89]\d{10}", isbn)
+                or sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(isbn))
+                % 10
+            ):
                 isbn = None
 
             # Prepare cleaned book record
@@ -133,14 +135,12 @@ try:
                 isbn,
                 int(pages or 0) or None,
                 r["rating"] if votes else None,
-                votes
+                votes,
             )
 
             # Detect conflicting duplicate records
             if gid in books and books[gid] != row:
-                raise ValueError(
-                    f"Conflicting Goodreads ID {gid}"
-                )
+                raise ValueError(f"Conflicting Goodreads ID {gid}")
 
             books[gid] = row
 except (OSError, BadZipFile, csv.Error, ValueError, SyntaxError, RuntimeError) as exc:
@@ -160,15 +160,9 @@ print("Unique books:", len(books))
 
 print("Duplicates removed:", n - len(books))
 
-print(
-    "English:",
-    sum(b[3] == "English" for b in books.values())
-)
+print("English:", sum(b[3] == "English" for b in books.values()))
 
-print(
-    "Valid ISBN-13:",
-    sum(b[7] is not None for b in books.values())
-)
+print("Valid ISBN-13:", sum(b[7] is not None for b in books.values()))
 
 
 # ==========================================
@@ -218,16 +212,15 @@ if args.load:
             """)
 
             if cur.fetchone()[0]:
-                raise SystemExit(
-                    "Table already has data. Import stopped."
-                )
+                raise SystemExit("Table already has data. Import stopped.")
 
             data = list(books.values())
 
             # Insert 250 books per batch
             for i in range(0, len(data), 250):
 
-                cur.executemany("""
+                cur.executemany(
+                    """
                     INSERT INTO booksense_v2.goodreads_books
                     (
                         goodreads_id,
@@ -246,7 +239,9 @@ if args.load:
                         %s, %s, %s, %s, %s, %s,
                         %s, %s, %s, %s, %s
                     )
-                """, data[i:i+250])
+                """,
+                    data[i : i + 250],
+                )
 
             # Verify imported records
             cur.execute("""
@@ -257,9 +252,7 @@ if args.load:
             total = cur.fetchone()[0]
 
             if total != len(data):
-                raise RuntimeError(
-                    "Count mismatch. Import cancelled."
-                )
+                raise RuntimeError("Count mismatch. Import cancelled.")
 
             db.commit()
 

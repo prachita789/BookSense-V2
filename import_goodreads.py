@@ -1,39 +1,97 @@
+import argparse
 import ast
 import csv
 import io
 import json
 import re
-import sys
+from contextlib import ExitStack
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
+parser = argparse.ArgumentParser(
+    description="Validate the Goodreads catalogue or load it into MySQL.",
+    allow_abbrev=False,
+)
 
-# ==========================================
-# STEP 1: Locate the downloaded dataset
-# ==========================================
+parser.add_argument(
+    "--dataset",
+    type=Path,
+    default=Path.home() / "Downloads" / "dataset.zip",
+    help="Goodreads ZIP or CSV path (default: ~/Downloads/dataset.zip)",
+)
 
-archive = Path.home() / "Downloads" / "dataset.zip"
+parser.add_argument(
+    "--load",
+    action="store_true",
+    help="Import into MySQL after validation. Default is a dry run.",
+)
 
+args = parser.parse_args()
+path = args.dataset.expanduser()
 books = {}
 
+if not path.is_file():
+    parser.error(
+        f"File not found: {path}. Use --dataset to specify a ZIP or CSV."
+    )
 
-# ==========================================
-# STEP 2: Read and clean Goodreads data
-# ==========================================
+try:
+    with ExitStack() as stack:
 
-with ZipFile(archive) as z:
+        if path.suffix.lower() == ".zip":
 
-    with z.open("books_1.Best_Books_Ever.csv") as raw:
+            archive = stack.enter_context(ZipFile(path))
 
-        rows = csv.DictReader(
-            io.TextIOWrapper(
-                raw,
-                encoding="utf-8-sig",
-                newline=""
-            )
+            files = [
+                f for f in archive.infolist()
+                if f.filename.lower().endswith(".csv")
+                and not f.filename.startswith("__MACOSX/")
+            ]
+
+            matches = [
+                f for f in files
+                if Path(f.filename).name == "books_1.Best_Books_Ever.csv"
+            ]
+
+            choices = matches or files
+
+            if len(choices) != 1:
+                parser.error(
+                    "Cannot identify a single books CSV. Pass the CSV directly."
+                )
+
+            raw = stack.enter_context(archive.open(choices[0]))
+
+        elif path.suffix.lower() == ".csv":
+            raw = stack.enter_context(path.open("rb"))
+
+        else:
+            parser.error("Expected a .zip or .csv file.")
+
+        stream = stack.enter_context(
+            io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
         )
 
+        rows = csv.DictReader(stream)
+
+        required = {
+            "bookId", "title", "author", "language",
+            "description", "genres", "coverImg",
+            "isbn", "pages", "rating", "numRatings",
+        }
+
+        missing = required.difference(rows.fieldnames or [])
+
+        if missing:
+            parser.error("Missing columns: " + ", ".join(sorted(missing)))
+
         for n, r in enumerate(rows, 1):
+
+            if any(r[key] is None for key in required):
+                parser.error(
+                    f"Incomplete record at CSV line {rows.line_num}."
+                )
+     
 
             # Extract numeric Goodreads ID
             gid = int(re.split(r"[.-]", r["bookId"])[0])
@@ -85,6 +143,11 @@ with ZipFile(archive) as z:
                 )
 
             books[gid] = row
+except (OSError, BadZipFile, csv.Error, ValueError, SyntaxError, RuntimeError) as exc:
+    parser.error(f"Cannot read {path.name}: {exc}")
+
+if not books:
+    parser.error("The CSV contains no books.")
 
 
 # ==========================================
@@ -113,7 +176,7 @@ print(
 # Runs only when --load is provided
 # ==========================================
 
-if sys.argv[1:] == ["--load"]:
+if args.load:
 
     from db_maintenance import maintenance_db
 
